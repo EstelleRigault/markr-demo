@@ -51,7 +51,7 @@ async function searchScans(passcode: string, filters: Filters): Promise<Found | 
   }
 }
 
-export function Review() {
+export function Review({ start }: { start: Filters }) {
   // Kept for this tab only, and forgotten when it closes.
   const [passcode, setPasscode] = useState<string | null>(null);
   useEffect(() => setPasscode(sessionStorage.getItem(KEY)), []);
@@ -71,7 +71,7 @@ export function Review() {
     );
   }
   return (
-    <Search passcode={passcode} onSignOut={signOut} />
+    <Search start={start} passcode={passcode} onSignOut={signOut} />
   );
 }
 
@@ -104,8 +104,8 @@ function SignIn({ onSignIn }: { onSignIn: (passcode: string) => void }) {
   );
 }
 
-function Search({ passcode, onSignOut }: { passcode: string; onSignOut: () => void }) {
-  const [filters, setFilters] = useState<Filters>({ query: "", test_id: "", needs_checking: false });
+function Search({ start, passcode, onSignOut }: { start: Filters; passcode: string; onSignOut: () => void }) {
+  const [filters, setFilters] = useState(start);
   const [found, setFound] = useState<Found | null>(null);
   const [offline, setOffline] = useState(false);
   const [names, setNames] = useState(false);

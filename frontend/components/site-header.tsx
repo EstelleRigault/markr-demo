@@ -13,8 +13,6 @@ const links = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  // The test page is the one on the big screen, so it doesn't advertise the staff page.
-  const onBigScreen = /^\/tests\/./.test(pathname);
   return (
     <header className="site-header">
       <div className="lockup">
@@ -31,13 +29,14 @@ export function SiteHeader() {
         </span>
       </div>
       <nav aria-label="Main">
-        {links
-          .filter((link) => !(onBigScreen && link.href === "/review"))
-          .map((link) => (
-            <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
-              {link.label}
+        {links.map(({ href, label }) => {
+          const within = href !== "/" && pathname.startsWith(`${href}/`);
+          return (
+            <Link key={href} href={href} aria-current={pathname === href ? "page" : within || undefined}>
+              {label}
             </Link>
-          ))}
+          );
+        })}
         <ThemeButton />
       </nav>
     </header>
@@ -50,10 +49,13 @@ function ThemeButton() {
     setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   }, []);
   const next = theme === "dark" ? "light" : "dark";
+  const label = next === "light" ? "Light theme" : "Dark theme";
   return (
     <button
       type="button"
-      className="quiet"
+      className="quiet icon-button"
+      aria-label={label}
+      title={label}
       onClick={() => {
         document.documentElement.dataset.theme = next;
         try {
@@ -64,7 +66,16 @@ function ThemeButton() {
         setTheme(next);
       }}
     >
-      {next === "light" ? "Light theme" : "Dark theme"}
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        {next === "light" ? (
+          <>
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+          </>
+        ) : (
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+        )}
+      </svg>
     </button>
   );
 }

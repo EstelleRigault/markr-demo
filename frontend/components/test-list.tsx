@@ -7,6 +7,7 @@ import { SMALL_GROUP, byTestId, percent, plural, testPath, whole } from "@/lib/f
 import { usePolling } from "@/lib/hooks";
 import type { Snapshot, TestSummary } from "@/lib/types";
 import { MiniHistogram } from "./mini-histogram";
+import { ToCheck } from "./to-check";
 
 export function TestList({ first, total }: { first: TestSummary[]; total: number }) {
   const [tests, setTests] = useState(first);
@@ -102,7 +103,7 @@ function ScanNote({ test }: { test: TestSummary }) {
   return (
     <>
       <span>{plural(test.scans, "scan")}{test.merged > 0 && `, ${whole(test.merged)} merged`}</span>
-      {test.differs > 0 && <b className="to-check">{plural(test.differs, "scan")} to check</b>}
+      <ToCheck testId={test.test_id} count={test.differs} />
     </>
   );
 }

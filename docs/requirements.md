@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-122 requirements: 103 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
+123 requirements: 104 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -137,8 +137,8 @@ Written by `./verify.sh`. Don't edit it by hand.
 | CHK-4 | Keep both sets of marks with the scan, so someone can follow it up. Importing the same scan again doesn't create a second copy. | Passed | Test: flags summary marks that don't add up, without changing the result |
 | CHK-5 | Log a warning with the test ID and number of differences, but no student details. | Passed | Test: logs mention differences but never student details |
 | CHK-6 | Metrics count records that matched, differed and weren't checked. | Passed | Test: publishes metrics, including the summary check |
-| CHK-7 | The tests page shows how many scans need checking for each test. The big-screen test page doesn't. | Passed | Test: shows merged scans and scans to check, but the big screen doesn't |
-| CHK-8 | The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept. | Passed | Test: a good file is reported politely<br>Test: shows merged scans and scans to check, but the big screen doesn't |
+| CHK-7 | The tests page and each test page show how many scans need checking. Presenter mode doesn't. | Passed | Test: shows merged scans and scans to check, but presenter mode doesn't<br>Test: 'scans to check' leads straight to those scans |
+| CHK-8 | The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept. | Passed | Test: a good file is reported politely<br>Test: shows merged scans and scans to check, but presenter mode doesn't |
 
 ## 2.13 Our addition: review page at `/review`
 
@@ -149,8 +149,9 @@ Written by `./verify.sh`. Don't edit it by hand.
 | REV-3 | Show every scan: names, student number, test, scan time, summary marks and tallied marks. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-4 | Show scans for the same student number together, so different names stand out, and mark where the kept marks came from. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-5 | Read only. Fixing a result is outside this build. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
-| REV-6 | Never link to it from the big-screen test page, and keep student details out of logs. | Passed | Test: the big-screen page never links to review<br>Test: logs mention differences but never student details |
+| REV-6 | Keep the menu the same on every page, including Review. Presenter mode hides it, and student details stay out of logs. | Passed | Test: the menu is the same on every page, and leaves the big screen in presenter mode<br>Test: logs mention differences but never student details |
 | REV-7 | A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
+| REV-8 | "Scans to check" is a link that opens the review page showing only those scans for that test. | Passed | Test: 'scans to check' leads straight to those scans |
 
 ## 2.14 Our addition: a fuller upload page
 
@@ -191,7 +192,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DSH-6 | The feed describes groups, such as "12 new results", and never an individual student or mark. | Passed | Test: Latest lists real deliveries as groups<br>Test: Compare shows other tests, except ones small enough to identify someone |
 | DSH-7 | Anything that moves by itself can be paused, and is still with reduced motion. | Passed | Test: nothing moves when reduced motion is on<br>Test: presenter mode moves with the keyboard and can be paused |
 | DSH-8 | Screen readers get one short announcement per change, not the ticker, the feed or rolling numbers. | Passed | Test: updates itself, speaks once, and is silent before that |
-| DSH-9 | A plain-English description for every statistic, using the test's real numbers, such as "Half of students scored between 40% and 60%". | Passed | Test: Explain describes each number and calls percentiles by their right name |
+| DSH-9 | A plain-English description for every statistic, using the test's real numbers, such as "Half of students scored between 40% and 60%". | Passed | Test: Explain describes each number and calls percentiles by their right name<br>Test: Explain makes sense when scores reach 0% and 100% |
 | DSH-10 | Show the average, middle half and spread on the histogram itself. | Passed | Test: the histogram is named and every bar describes itself |
 | DSH-11 | Call p25, p50 and p75 percentiles, not confidence intervals. They describe where students scored, not how certain we are. | Passed | Test: Explain describes each number and calls percentiles by their right name |
 | DSH-12 | An optional demo mode sends made-up results for several tests through the real `/import`. It never runs by default, so automated tests start with an empty system. | Passed | Test: a new system has no tests, and says so with a 200 |

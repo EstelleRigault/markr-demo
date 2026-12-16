@@ -60,13 +60,15 @@ export function explain(a: Aggregate): Explanation[] {
     {
       key: "p25",
       title: "A quarter of the way up",
-      sentence: `A quarter of students scored ${percent(a.p25)} or less.`,
+      sentence: a.p25 === 0 ? "At least a quarter of students scored 0%." : `A quarter of students scored ${percent(a.p25)} or less.`,
       highlight: { from: 0, to: a.p25, label: "Lowest quarter" },
     },
     {
       key: "p75",
       title: "Three quarters of the way up",
-      sentence: `A quarter of students scored ${percent(a.p75)} or more. The middle half sit between ${percent(a.p25)} and ${percent(a.p75)}.`,
+      sentence:
+        (a.p75 === 100 ? "At least a quarter of students got everything right." : `A quarter of students scored ${percent(a.p75)} or more.`) +
+        ` The middle half sit between ${percent(a.p25)} and ${percent(a.p75)}.`,
       highlight: { from: a.p75, to: 100, label: "Highest quarter" },
     },
     {
@@ -81,8 +83,8 @@ export function explain(a: Aggregate): Explanation[] {
     {
       key: "min",
       title: "The lowest score",
-      sentence: `Nobody has scored below ${percent(a.min)} so far.`,
-      highlight: { from: 0, to: a.min, label: "No scores here yet" },
+      sentence: a.min === 0 ? "The lowest score so far is 0%, so at least one student got no marks." : `Nobody has scored below ${percent(a.min)} so far.`,
+      highlight: { from: 0, to: a.min, label: a.min === 0 ? "Lowest score 0%" : "No scores here yet" },
     },
     {
       key: "max",

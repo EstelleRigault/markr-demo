@@ -163,7 +163,7 @@ The brief doesn't ask for this. It says to trust the summary marks "for now", wh
 - [x] **CHK-4** Keep both sets of marks with the scan, so someone can follow it up. Importing the same scan again doesn't create a second copy.
 - [x] **CHK-5** Log a warning with the test ID and number of differences, but no student details.
 - [x] **CHK-6** Metrics count records that matched, differed and weren't checked.
-- [x] **CHK-7** The tests page shows how many scans need checking for each test. The big-screen test page doesn't.
+- [x] **CHK-7** The tests page and each test page show how many scans need checking. Presenter mode doesn't.
 - [x] **CHK-8** The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept.
 
 ### 2.13 Our addition: review page at `/review`
@@ -175,8 +175,9 @@ For staff following up a question about a student or scan. It's an extra page be
 - [x] **REV-3** Show every scan: names, student number, test, scan time, summary marks and tallied marks.
 - [x] **REV-4** Show scans for the same student number together, so different names stand out, and mark where the kept marks came from.
 - [x] **REV-5** Read only. Fixing a result is outside this build.
-- [x] **REV-6** Never link to it from the big-screen test page, and keep student details out of logs.
+- [x] **REV-6** Keep the menu the same on every page, including Review. Presenter mode hides it, and student details stay out of logs.
 - [x] **REV-7** A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans.
+- [x] **REV-8** "Scans to check" is a link that opens the review page showing only those scans for that test.
 
 ### 2.14 Our addition: a fuller upload page
 
@@ -296,6 +297,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 | D32 | Reject a document with no results in it | It's missing the most important bit, and reporting success would hide a fault | Proposed |
 | D33 | Read each document into memory, with a 20 MB limit (`MAX_UPLOAD_MB` changes it) | Much simpler than reading it in pieces. The sample is under 0.2 MB, so this leaves plenty of room | Proposed |
 | D34 | Leave groups under five out of `GET /tests/overview` in the API | The browser never receives them, so no page has to remember to hide them | Proposed |
+| D35 | Show the same menu on every page, including test pages. Only presenter mode hides it. | Alex's feedback. A menu that changes between pages is confusing, and Review has a passcode anyway | Agreed |
 
 ### Checking the summary marks
 
@@ -462,3 +464,4 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | Built end to end. Updated the technical plan to match, and added D32. |
 | 16 Dec 2026 | Reviewed it as a sceptic would. Added live results to the front page (UPX-12), automatic checks on GitHub (ROB-10) and high-contrast support. Fixed the connection after an oversized file. |
 | 16 Dec 2026 | Simplified the code after a review for maintainability: smaller import steps and parser, one list request for the tests page, small groups filtered by the API (D34), and a 20 MB upload limit (D33). |
+| 16 Dec 2026 | Alex's first design feedback: same menu everywhere (REV-6, D35), "scans to check" opens those scans (REV-8), and an icon for the theme button. |

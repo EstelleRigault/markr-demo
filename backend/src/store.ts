@@ -25,7 +25,7 @@ export interface Snapshot {
   marks_available: number;
   aggregate: Aggregate;
   histogram: Histogram;
-  scans: { scans: number; merged: number };
+  scans: { scans: number; merged: number; differs: number };
 }
 
 export interface Activity {
@@ -142,9 +142,11 @@ export class Store {
     // Postgres counts students per score, which is never more rows than there are
     // marks. One statement means the totals and the scores always agree.
     const { rows: [row] } = await this.pool.query<{
-      version: string; marks_available: number; scans: number; merged: number; scores: ScoreCounts;
+      version: string; marks_available: number; scans: number; merged: number; differs: number;
+      scores: ScoreCounts;
     }>(
       `SELECT version, marks_available, scan_count AS scans, scan_count - student_count AS merged,
+              differs_count AS differs,
               (SELECT json_agg(json_build_array(s.obtained, s.students) ORDER BY s.obtained)
                FROM (SELECT obtained, count(*)::int AS students FROM results
                      WHERE test_id = $1 GROUP BY obtained) s) AS scores
@@ -158,7 +160,7 @@ export class Store {
       marks_available: row.marks_available,
       aggregate: aggregate(row.scores, row.marks_available),
       histogram: histogram(row.scores, row.marks_available),
-      scans: { scans: row.scans, merged: row.merged },
+      scans: { scans: row.scans, merged: row.merged, differs: row.differs },
     };
     if (this.cache.size >= CACHE_LIMIT) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(testId, snapshot);

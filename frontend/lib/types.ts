@@ -31,7 +31,7 @@ export interface Snapshot {
   marks_available: number;
   aggregate: Aggregate;
   histogram: { bins: Bin[]; total: number };
-  scans: { scans: number; merged: number };
+  scans: { scans: number; merged: number; differs: number };
 }
 
 export interface Activity {

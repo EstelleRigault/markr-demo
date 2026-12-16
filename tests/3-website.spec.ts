@@ -159,7 +159,7 @@ test.describe("tests page", () => {
     await expect(page.getByRole("button", { name: "Detailed" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("[CHK-7] [CHK-8] shows merged scans and scans to check, but the big screen doesn't", async ({ page }) => {
+  test("[CHK-7] [CHK-8] shows merged scans and scans to check, but presenter mode doesn't", async ({ page }) => {
     const id = newId("check");
     await send(doc(paper({ test: id, obtained: 9, extra: answers(6, 10) }), paper({ test: id, obtained: 4 })));
     await page.goto("/tests");
@@ -167,6 +167,7 @@ test.describe("tests page", () => {
     await expect(page.getByRole("row").nth(1)).toContainText("2 scans, 1 merged");
     await expect(page.getByRole("row").nth(1)).toContainText("1 scan to check");
     await open(page, id);
+    await page.getByRole("button", { name: "Present" }).click();
     await expect(page.getByText("to check")).toHaveCount(0);
   });
 });
@@ -293,6 +294,22 @@ test.describe("test page", () => {
     await expect(page.locator("body")).not.toContainText(/confidence/i);
   });
 
+  test("[DSH-9] Explain makes sense when scores reach 0% and 100%", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [0, 0, 0, 5, 10, 10, 10]));
+    await open(page, id);
+    await page.getByRole("button", { name: "Explain" }).click();
+    for (const [title, sentence] of [
+      ["The lowest score", "The lowest score so far is 0%"],
+      ["The highest score", "At least one student got everything right"],
+      ["A quarter of the way up", "At least a quarter of students scored 0%"],
+      ["Three quarters of the way up", "At least a quarter of students got everything right"],
+    ] as const) {
+      await page.getByRole("button", { name: title }).click();
+      await expect(page.getByText(sentence)).toBeVisible();
+    }
+  });
+
   test("[DSH-2] [DSH-6] Compare shows other tests, except ones small enough to identify someone", async ({ page }) => {
     const [id, other, tiny] = [newId(), newId("other"), newId("tiny")];
     await send(doc(...[id, other].flatMap((t) => [1, 2, 3, 4, 5].map((s) => paper({ test: t, student: String(s) }))), paper({ test: tiny })));
@@ -360,11 +377,34 @@ test.describe("review page", () => {
     await expect(card).toBeVisible();
   });
 
-  test("[REV-6] the big-screen page never links to review", async ({ page }) => {
-    const id = newId();
-    await send(scores(id, [5]));
+  test("[CHK-7] [REV-8] 'scans to check' leads straight to those scans", async ({ page }) => {
+    const id = newId("check");
+    await send(doc(
+      paper({ test: id, student: "81001", obtained: 9, extra: answers(6, 10) }),
+      paper({ test: id, student: "81002", obtained: 6, extra: answers(6, 10) }),
+    ));
+    await page.goto("/tests");
+    await page.getByLabel("Find a test").fill(id);
+    await expect(page.getByRole("row").filter({ hasText: id }).getByRole("link", { name: "1 scan to check" })).toBeVisible();
     await open(page, id);
-    await expect(page.locator('a[href*="review"]')).toHaveCount(0);
+    await page.getByRole("link", { name: "1 scan to check" }).click();
+    await page.getByLabel("Staff passcode").fill("vicumbria-demo");
+    await page.getByRole("button", { name: "Open review" }).click();
+    await expect(page.getByLabel("Test ID")).toHaveValue(id);
+    await expect(page.getByRole("heading", { name: "Student 81001" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Student 81002" })).toHaveCount(0);
+  });
+
+  test("[REV-6] the menu is the same on every page, and leaves the big screen in presenter mode", async ({ page }) => {
+    const id = newId();
+    await send(doc(paper({ test: id, obtained: 9, extra: answers(6, 10) })));
+    for (const path of ["/", "/tests", `/tests/${id}`, "/review"]) {
+      await page.goto(path);
+      await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Upload", "Tests", "Review"]);
+    }
+    await open(page, id);
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(page.getByRole("navigation")).toBeHidden();
   });
 });
 

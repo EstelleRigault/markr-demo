@@ -11,6 +11,7 @@ import { ExplainView } from "./explain-view";
 import { Histogram } from "./histogram";
 import { LatestView } from "./latest-view";
 import { Ticker } from "./ticker";
+import { ToCheck } from "./to-check";
 
 const views = ["Live", "Latest", "Explain", "Compare"] as const;
 type View = (typeof views)[number];
@@ -74,7 +75,11 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
       <div className="dash-top">
         <div className="dash-title">
           <h1>Test {test.test_id}</h1>
-          <p>Results so far, out of {plural(test.marks_available, "mark")}</p>
+          <p>
+            Results so far, out of {plural(test.marks_available, "mark")}
+            {/* For staff, so it stays off the big screen. */}
+            {!presenting && <ToCheck testId={test.test_id} count={test.scans.differs} />}
+          </p>
         </div>
         <div className="freshness" data-connected={connected}>
           <span className="live-bug"><i key={change?.key} aria-hidden="true" />{connected ? "Live" : "Reconnecting"}</span>
