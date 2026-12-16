@@ -276,6 +276,8 @@ The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility
 - [x] **ACC-2** The keyboard never loses its place when a control it was on disappears.
 - [x] **ACC-3** Search results, file problems and a lost connection are announced, not just shown.
 - [x] **ACC-4** Every page works at 400% zoom without scrolling sideways.
+- [x] **ACC-5** Written to be heard, not just copied from the screen: the gist comes first, headings let people jump, and each row of a board is one sentence.
+- [x] **ACC-6** New results are announced at most once every 30 seconds, in one sentence that covers everything since the last one (D46).
 
 ## 3. Decisions
 
@@ -345,6 +347,7 @@ The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility
 |---|---|---|---|
 | D26 | A feature-rich upload page with instructions, drag and drop, live status and a timer | Officials need to know exactly what is happening to their results | Agreed |
 | D27 | One file at a time, with no bulk upload for now | One file can already hold any number of results, and the machines send theirs automatically. Each file gets one clear answer. | Agreed |
+| D46 | Wait at least 30 seconds between spoken updates, up from 12 on test pages and 10 in the Tally Room. The first is still said straight away | Alex's feedback. Someone staying on a busy page shouldn't be bombarded | Agreed |
 | D45 | Show where a broken file went wrong, but don't repair it. The README says how a repair would work in production | A wrong guess in an exam result is worse than a rejection, and the brief says to reject the whole document. Promising a repair on the page would be pretending | Agreed |
 
 ### Dashboard and delivery
@@ -504,3 +507,5 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | Strict accessibility review at Alex's request. Fixed lost keyboard focus, silent messages, weak borders and the review table at high zoom, and added section 2.19. |
 | 16 Dec 2026 | Added simple usage counts (OPS-4, D44), and a README section on what production would need, at Alex's request. |
 | 16 Dec 2026 | The upload page shows where broken XML went wrong (UPX-13, D45), and the README covers repairing files in production, at Alex's request. |
+| 16 Dec 2026 | Rewrote what screen readers hear (ACC-5) and slowed spoken updates to every 30 seconds (ACC-6, D46), at Alex's request. Fixed the missing shaded bubble on Explain while presenting. |
+| 16 Dec 2026 | Checked every page with no results, because reviewers start empty. Fixed the stretched button on the empty Tally Room, gave Review its own empty message, and made the README lead with your own data and show how to clear the demo. |

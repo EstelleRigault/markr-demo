@@ -186,7 +186,7 @@ test.describe("test page", () => {
     await send(scores(id, [2, 4, 4, 4, 5, 5, 7, 9]));
     await open(page, id);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(id);
-    const expected = { "Mean 50%": "50%", "Count 8": "8", "Minimum min 20%": "20%", "Maximum max 90%": "90%", "Lower quartile p25 40%": "40%", "Median p50 45%": "45%", "Upper quartile p75 55%": "55%", "Standard deviation stddev 20%": "20%" };
+    const expected = { "Mean 50%": "50%", "Count 8": "8", "Minimum 20%": "20%", "Maximum 90%": "90%", "Lower quartile p25 40%": "40%", "Median p50 45%": "45%", "Upper quartile p75 55%": "55%", "Standard deviation 20%": "20%" };
     for (const [name, value] of Object.entries(expected)) {
       const stat = page.getByRole("group", { name, exact: true });
       await expect(stat).toHaveText(value);
@@ -339,6 +339,13 @@ test.describe("test page", () => {
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("button", { name: "Latest" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await page.keyboard.press("ArrowRight");
+    // Explain shows its place as a row of bubbles, with the current one shaded and always in its own position.
+    const shaded = () => page.locator(".explain-side li[data-chosen]").evaluate((li) =>
+      [[...li.parentElement!.children].indexOf(li), getComputedStyle(li, "::after").borderTopWidth !== "0px" && getComputedStyle(li, "::after").content !== "none"]);
+    expect(await shaded()).toEqual([0, true]);
+    await page.getByRole("button", { name: "The highest score" }).click();
+    expect(await shaded()).toEqual([6, true]);
     await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
     await page.getByRole("button", { name: "Exit" }).click();
     await expect(page.locator("html")).not.toHaveAttribute("data-presenting");
@@ -380,13 +387,31 @@ test.describe("Tally Room", () => {
     const said = await listen(page);
     const now = await serve(page);
     await expect(page.getByRole("definition")).toHaveText(["10", "6", "2"]);
-    await expect(board(page).getByRole("listitem").first()).toContainText("Test alpha5 students+3 in the last minuteAverage 50%");
+    await expect(board(page).getByRole("listitem").first()).toContainText("Average 50%, 5 students. The middle half scored 40% to 60%. 3 new in the last minute.");
     now.results = 400_010;
     now.board = [row("beta", "2", 62), row("alpha", "1", 50)];
     await refresh(page);
     await expect(board(page).getByRole("listitem").first()).toContainText("62%");
     await expect(page.getByRole("status")).toContainText("400,010 in so far.");
     expect((await said()).length).toBeLessThanOrEqual(2);
+  });
+
+  test("[ACC-6] a busy board speaks at most once every 30 seconds, and covers everything since", async ({ page }) => {
+    await send(scores(newId(), [5, 5, 5, 5, 5]));
+    await page.clock.install();
+    const now = await serve(page);
+    const spoken = page.getByRole("status");
+    now.results = 400_000;
+    await refresh(page);
+    await expect(spoken).toContainText("400,000 in so far.");
+    now.results = 400_005;
+    await page.clock.runFor(11_000);
+    now.results = 400_008;
+    await page.clock.runFor(11_000);
+    await expect(page.getByRole("definition").first()).toHaveText("400,008");
+    await expect(spoken).toContainText("400,000 in so far.");
+    await page.clock.runFor(11_000);
+    await expect(spoken).toHaveText("8 new results. 400,008 in so far.");
   });
 
   test("[TAL-3] rows hold still while someone is choosing, but their numbers keep updating", async ({ page }) => {
@@ -611,6 +636,20 @@ test.describe("automated accessibility checks", () => {
     await press("Exit");
     await page.keyboard.press("Tab");
     await expect(page.getByRole("main").getByRole("button", { name: "Switch to presentation mode" })).toBeFocused();
+  });
+
+  test("[ACC-5] listening starts with the gist, then headings to jump between", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5, 6, 7, 7, 9]));
+    await open(page, id);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 }).locator("+ p")).toHaveText(
+      "5 students so far, with an average of 68%. The middle half scored 60% to 70%. The most common range is 70% to 80%, with 2 students.",
+    );
+    await expect(main.getByRole("heading")).toHaveText([`Test ${id}`, "How the scores are spread", "More statistics"]);
+    await page.getByRole("button", { name: "Explain" }).click();
+    // Each explanation is read with its button, without having to choose it first.
+    await expect(page.getByRole("button", { name: "The highest score" })).toHaveAccessibleDescription("The top score so far is 90%.");
   });
 
   test("[ACC-3] searching, file problems and a lost connection are all announced", async ({ page }) => {

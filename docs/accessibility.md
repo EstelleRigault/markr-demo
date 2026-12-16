@@ -25,9 +25,12 @@ Use Safari. Command + F5 turns VoiceOver on and off. Control + Option + right ar
 | Do this | Expect |
 |---|---|
 | Load http://localhost:3000/tests/9863 and wait | No results are announced, because none are new |
+| Press Control + Option + right arrow from the heading | The gist comes first: "81 students so far, with an average of 50.8%..." |
+| Press Control + Option + Command + H | It jumps to "How the scores are spread", then "More statistics" |
 | Move through the numbers | "Mean 50.8%" is read as one thing, not two |
 | Move through the chart | Each bar reads like "40% to 50%: 28 students" |
-| Open http://localhost:3000/tests/2031 and wait | One sentence about new results, at most every 12 seconds |
+| Open http://localhost:3000/tests/2031 and wait | One sentence about new results, at most every 30 seconds |
+| Open http://localhost:3000/tally-room and move through the rows | Each test is a link, then one sentence with its average, students and middle half |
 | On Tests, type 203 in the search box | It says how many tests match |
 | On Upload, send any file that isn't XML | The rejection interrupts straight away, and says why |
 | Press Control + Option + U, then the arrow keys | Headings, links and landmarks are listed, with names that make sense |

@@ -66,7 +66,9 @@ function Swing({ activity }: { activity: Activity[] }) {
           </span>
         ))}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
-          aria-label={`Average went from ${percent(first.mean)} to ${percent(last.mean)} over ${plural(activity.length, "update")}`}>
+          aria-label={activity.length === 1
+            ? `Average opened at ${percent(first.mean)}`
+            : `Average went from ${percent(first.mean)} to ${percent(last.mean)} over ${plural(activity.length, "update")}`}>
           <polyline points={points.length === 1 ? `0,${y(last.mean)} ${points[0]}` : points.join(" ")} />
         </svg>
         <i className="swing-now" aria-hidden="true" key={last.id} style={{ top: `${y(last.mean)}%` }}>
@@ -74,7 +76,9 @@ function Swing({ activity }: { activity: Activity[] }) {
         </i>
       </div>
       <figcaption className="muted">
-        From {plural(first.student_count, "student")} to {whole(last.student_count)}
+        {activity.length === 1
+          ? `${plural(last.student_count, "student")} in the first delivery`
+          : `From ${plural(first.student_count, "student")} to ${whole(last.student_count)}`}
       </figcaption>
     </figure>
   );

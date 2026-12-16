@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { busiestRange } from "@/lib/explain";
 import { percent, plural, whole } from "@/lib/format";
 import type { LiveTest } from "@/lib/types";
 import { usePresenter } from "./presenter";
 
 function facts(test: LiveTest): string[] {
   const { aggregate: a, histogram, scans, activity } = test;
-  const busiest = histogram.bins.reduce((best, bin) => (bin.count > best.count ? bin : best));
+  const busiest = busiestRange(test);
   const half = histogram.bins.filter((bin) => bin.lower_pct >= 50).reduce((sum, bin) => sum + bin.count, 0);
   const last = activity.at(-1);
   const earlier = activity.at(-6);

@@ -1,12 +1,12 @@
 import type { Highlight } from "@/components/histogram";
-import { percent, plural, round, whole } from "./format";
-import type { Aggregate } from "./types";
+import { SMALL_GROUP, percent, plural, round, whole } from "./format";
+import type { Aggregate, LiveTest } from "./types";
 
 export type StatKey = keyof Aggregate;
 
 interface Stat {
   label: string;
-  /** The short name from the data, shown small beside the label. */
+  /** The short name from the data, shown small beside the label. Only read aloud when it adds something, like p25. */
   code?: string;
   show: (value: number) => string;
 }
@@ -27,6 +27,26 @@ interface Explanation {
   title: string;
   sentence: string;
   highlight: Highlight;
+}
+
+/** One row of a board as a sentence, for screen readers. The same facts are drawn as separate columns. */
+export function spokenScores({ mean, count, p25, p75 }: Aggregate): string {
+  return `Average ${percent(mean)}, ${plural(count, "student")}. The middle half scored ${percent(p25)} to ${percent(p75)}.`;
+}
+
+/** The range of scores with the most students in it. */
+export function busiestRange({ histogram }: LiveTest) {
+  return histogram.bins.reduce((best, bin) => (bin.count > best.count ? bin : best));
+}
+
+/** What someone glancing at the page would take in, for people who are listening to it. */
+export function spokenSummary(test: LiveTest): string {
+  const { aggregate: a } = test;
+  const opening = `${plural(a.count, "student")} so far, with an average of ${percent(a.mean)}.`;
+  if (a.count < SMALL_GROUP) return opening;
+  const busiest = busiestRange(test);
+  return `${opening} The middle half scored ${percent(a.p25)} to ${percent(a.p75)}. ` +
+    `The most common range is ${busiest.lower_pct}% to ${busiest.upper_pct}%, with ${plural(busiest.count, "student")}.`;
 }
 
 /** One standard deviation either side of the average, kept on the scale. */

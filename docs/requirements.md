@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-134 requirements: 115 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
+136 requirements: 117 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -146,7 +146,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
 | REV-1 | Ask for a staff passcode before showing anything. The API checks it too, so calling port 4567 directly doesn't get around it. | Passed | Test: student details need the passcode, even when calling the API directly<br>Test: staff can follow up a scan, with names hidden until asked for |
-| REV-2 | Search by student number or surname, and filter by test or by scans that need checking. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
+| REV-2 | Search by student number or surname, and filter by test or by scans that need checking. | Passed | Test: the review page says there are no scans yet, not that a search failed<br>Test: staff can follow up a scan, with names hidden until asked for |
 | REV-3 | Show every scan: names, student number, test, scan time, summary marks and tallied marks. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-4 | Show scans for the same student number together, so different names stand out. Say which mark was used for the score and why, including when the answers don't match the summary. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-5 | Read only. Fixing a result is outside this build. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
@@ -232,3 +232,5 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ACC-2 | The keyboard never loses its place when a control it was on disappears. | Passed | Test: the keyboard never loses its place when a control disappears |
 | ACC-3 | Search results, file problems and a lost connection are announced, not just shown. | Passed | Test: searching, file problems and a lost connection are all announced |
 | ACC-4 | Every page works at 400% zoom without scrolling sideways. | Passed | Test: every page fits a 320-pixel screen, the same as zooming to 400%, without scrolling sideways |
+| ACC-5 | Written to be heard, not just copied from the screen: the gist comes first, headings let people jump, and each row of a board is one sentence. | Passed | Test: listening starts with the gist, then headings to jump between |
+| ACC-6 | New results are announced at most once every 30 seconds, in one sentence that covers everything since the last one (D46). | Passed | Test: a busy board speaks at most once every 30 seconds, and covers everything since |

@@ -35,13 +35,28 @@ The first run takes a few minutes to build. Then open:
 - **Website:** http://localhost:3000
 - **API:** http://localhost:4567
 
-It starts empty. Upload [`tests/fixtures/sample_results.xml`](tests/fixtures/sample_results.xml), or **see it come alive** with made-up results for 48 tests arriving every few seconds:
+It starts empty, ready for your own data. Upload any results file on the website, or send it to `/import`. There's a sample in [`tests/fixtures/sample_results.xml`](tests/fixtures/sample_results.xml).
+
+### See it busy (optional)
+
+This adds made-up results for 48 tests, arriving every few seconds:
 
 ```bash
 docker compose --profile demo up
 ```
 
 Then open the Tally Room at http://localhost:3000/tally-room, choose **Switch to presentation mode** (bottom right, or the screen icon in the menu), and click a test.
+
+Made-up results stay until you delete them. To go back to an empty system:
+
+```bash
+docker compose --profile demo down --volumes   # deletes all results, including your own
+docker compose up
+```
+
+To keep everything and only stop new ones arriving, use `docker compose stop demo`.
+
+### Staff page
 
 The staff page at http://localhost:3000/review needs a passcode. For this demo it's `vicumbria-demo`.
 
@@ -98,7 +113,7 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 
 ## Worth a look
 
-- **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. A busy stream is grouped, so it doesn't interrupt every two seconds. The target is WCAG 2.2 AA, and [docs/accessibility.md](docs/accessibility.md) shows how to check it in 15 minutes.
+- **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. However busy it gets, they hear at most one update every 30 seconds. Pages start with the gist in a sentence, instead of reading out every number on the screen. The target is WCAG 2.2 AA, and [docs/accessibility.md](docs/accessibility.md) shows how to check it in 15 minutes.
 - **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and the API leaves them out of the Tally Room and Compare.
 - **Honest failure.** If the connection drops, the last numbers stay up and are marked as out of date.
 

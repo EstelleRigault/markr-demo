@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { percent, plural } from "./format";
-import { usePolling } from "./hooks";
+import { useAnnouncement, usePolling } from "./hooks";
 import type { LiveTest } from "./types";
 
 const POLL_MS = 2000;
-const ANNOUNCE_GAP_MS = 12000;
 
 /** The latest update, with the numbers from just before it so views can show what moved. */
 export interface Change {
@@ -24,7 +23,7 @@ interface News {
 }
 
 /** One short sentence for screen readers. */
-function announce(pending: News, test: LiveTest): string {
+function describe(pending: News, test: LiveTest): string {
   const now = `${plural(test.aggregate.count, "student")} so far, mean ${percent(test.aggregate.mean)}.`;
   if (pending.newStudents > 0) return `${plural(pending.newStudents, "new result")}. ${now}`;
   if (pending.raised > 0) return `${plural(pending.raised, "mark")} raised by rescans. ${now}`;
@@ -38,18 +37,13 @@ export function useLiveTest(initial: LiveTest) {
   const [change, setChange] = useState<Change | null>(null);
   const [refreshedAt, setRefreshedAt] = useState<Date | null>(null);
   const [connected, setConnected] = useState(true);
-  const [announcement, setAnnouncement] = useState("");
+  const { announcement, announce } = useAnnouncement();
 
   const held = useRef(initial);
   const pending = useRef<News | null>(null);
-  const lastSpoken = useRef(0);
-  const speakTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // The server has just fetched these numbers, so they count as refreshed.
-  useEffect(() => {
-    setRefreshedAt(new Date());
-    return () => clearTimeout(speakTimer.current);
-  }, []);
+  useEffect(() => setRefreshedAt(new Date()), []);
 
   function speakSoon(news: News) {
     const waiting = pending.current;
@@ -58,14 +52,11 @@ export function useLiveTest(initial: LiveTest) {
       raised: (waiting?.raised ?? 0) + news.raised,
       scans: (waiting?.scans ?? 0) + news.scans,
     };
-    if (waiting) return; // a sentence is already on its way and will include this
-    const speak = () => {
-      setAnnouncement(announce(pending.current!, held.current));
+    announce(() => {
+      const sentence = describe(pending.current!, held.current);
       pending.current = null;
-      lastSpoken.current = Date.now();
-    };
-    // The first change is announced at once. A busy stream is then grouped together.
-    speakTimer.current = setTimeout(speak, Math.max(0, lastSpoken.current + ANNOUNCE_GAP_MS - Date.now()));
+      return sentence;
+    });
   }
 
   usePolling(async (signal) => {

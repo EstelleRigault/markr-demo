@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { TALLY_SECONDS, type Tally } from "./types";
 
 const ROLL_MS = 900;
@@ -98,4 +98,29 @@ export function useRolling(target: number): number {
   }, [target, reduced]);
 
   return shown;
+}
+
+const ANNOUNCE_GAP_MS = 30_000;
+
+/**
+ * Sentences for screen readers when results arrive. The first is said straight away, then at most
+ * one every 30 seconds. `sentence` is only worked out when it's said, so it covers everything since the last one.
+ */
+export function useAnnouncement() {
+  const [announcement, setAnnouncement] = useState("");
+  const latest = useRef<() => string>(() => "");
+  const lastSaid = useRef(-ANNOUNCE_GAP_MS);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const announce = useCallback((sentence: () => string) => {
+    latest.current = sentence;
+    if (timer.current !== undefined) return; // one is already on its way, and will use the newest sentence
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      lastSaid.current = performance.now();
+      setAnnouncement(latest.current());
+    }, Math.max(0, lastSaid.current + ANNOUNCE_GAP_MS - performance.now()));
+  }, []);
+  return { announcement, announce };
 }

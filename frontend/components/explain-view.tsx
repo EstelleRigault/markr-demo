@@ -29,12 +29,12 @@ export function ExplainView({ test, change, cycle }: { test: LiveTest; change: C
         <ul>
           {explanations.map((item) => (
             <li key={item.key} data-chosen={item.key === chosen || undefined}>
-              <button type="button" aria-pressed={item.key === chosen} onClick={() => setChosen(item.key)}>
+              <button type="button" aria-pressed={item.key === chosen} aria-describedby={item.key === chosen ? undefined : `explain-${item.key}`} onClick={() => setChosen(item.key)}>
                 <i className="bubble" data-filled={item.key === chosen || undefined} aria-hidden="true" />
                 <span>{item.title}</span>
                 <b aria-hidden="true">{stats[item.key].show(test.aggregate[item.key])}</b>
               </button>
-              <p>{item.sentence}</p>
+              <p id={`explain-${item.key}`}>{item.sentence}</p>
             </li>
           ))}
         </ul>

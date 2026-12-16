@@ -128,7 +128,7 @@ function Search({ autoFocus, start, passcode, onSignOut }: {
   onSignOut: () => void;
 }) {
   const [filters, setFilters] = useState(start);
-  const [found, setFound] = useState<Found | null>(null);
+  const [found, setFound] = useState<(Found & { filters: Filters }) | null>(null);
   const [offline, setOffline] = useState(false);
   const [names, setNames] = useState(false);
 
@@ -139,7 +139,7 @@ function Search({ autoFocus, start, passcode, onSignOut }: {
       if (!current) return;
       if (result === "denied") return onSignOut();
       setOffline(result === "offline");
-      if (result !== "offline") setFound(result);
+      if (result !== "offline") setFound({ ...result, filters });
     }, 250);
     return () => {
       current = false;
@@ -173,7 +173,7 @@ function Search({ autoFocus, start, passcode, onSignOut }: {
       </div>
 
       <p role="status" className="review-count">
-        {offline ? "The results service isn't answering." : found && summary(found)}
+        {offline ? "The results service isn't answering." : found && summary(found, found.filters)}
       </p>
 
       {found !== null && found.students.length > 0 && (
@@ -264,8 +264,12 @@ function problems({ scans, names_differ }: Student): { title: string; detail: st
   return found;
 }
 
-function summary({ students, more }: Found): string {
-  if (students.length === 0) return "No scans match.";
+function summary({ students, more }: Found, { query, test_id, needs_checking }: Filters): string {
+  if (students.length === 0) {
+    const searching = query.trim() || test_id.trim();
+    if (searching) return "No scans match.";
+    return needs_checking ? "No scans need checking." : "No scans yet. They appear here once results are uploaded.";
+  }
   const count = plural(students.length, "student");
   return more ? `First ${count}. Search to narrow this down.` : count;
 }

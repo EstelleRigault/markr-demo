@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { spokenScores } from "@/lib/explain";
 import { percent, plural, testPath, whole } from "@/lib/format";
-import { useReducedMotion, useRolling, useTally } from "@/lib/hooks";
+import { useAnnouncement, useReducedMotion, useRolling, useTally } from "@/lib/hooks";
 import { TALLY_ROWS, TALLY_SECONDS, type Tally, type TallyTest } from "@/lib/types";
 import { ConnectionNotice } from "./offline";
 import { PresenterBar, usePresenter } from "./presenter";
@@ -14,7 +15,7 @@ export function TallyRoom({ initial }: { initial: Tally }) {
   const [page, setPage] = useState<number | null>(null); // null shows the newest results
   const { tally, connected } = useTally(TALLY_ROWS, page, initial);
   const { presenting, playing } = usePresenter();
-  const announcement = useAnnouncement(tally!);
+  const announcement = useNews(tally!);
   const { results, tests, listed, last_minute, board } = tally!;
   const pages = Math.ceil(listed / TALLY_ROWS);
   const turn = useCallback((by: number) => setPage((now) => ((now ?? 1) - 1 + by + pages) % pages + 1), [pages]);
@@ -38,12 +39,14 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           <span className="live-bug"><i key={results} aria-hidden="true" />{connected ? "Live" : "Reconnecting"}</span>
           <span className="muted">Updates every {TALLY_SECONDS} seconds</span>
         </div>
-        <div className="dash-controls">
-          <div className="switch" role="group" aria-label="Show">
-            <button type="button" data-track="newest" aria-pressed={page === null} onClick={() => setPage(null)}>Newest</button>
-            <button type="button" data-track="all-tests" aria-pressed={page !== null} onClick={() => setPage(page ?? 1)}>All tests</button>
+        {listed > 0 && (
+          <div className="dash-controls">
+            <div className="switch" role="group" aria-label="Show">
+              <button type="button" data-track="newest" aria-pressed={page === null} onClick={() => setPage(null)}>Newest</button>
+              <button type="button" data-track="all-tests" aria-pressed={page !== null} onClick={() => setPage(page ?? 1)}>All tests</button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Filled only when results arrive, so a first visit is silent. */}
@@ -85,14 +88,17 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           </section>
         ) : (
           <div className="empty">
+            <h2>{tests === 0 ? "Waiting for the first results" : "Not enough results to show yet"}</h2>
             <p className="lede">
               {tests === 0
-                ? "No results have come in yet. Tests appear here as soon as the first file is uploaded."
-                : "Tests appear here once they have five results. Fewer could identify a student."}
+                ? "Tests appear here by themselves as soon as the first file is uploaded."
+                : "A test appears here once it has five results. Fewer could identify a student."}
             </p>
-            <Link className="button-link" href={tests === 0 ? "/" : "/tests"}>
-              {tests === 0 ? "Upload exam results" : "See all tests"}
-            </Link>
+            {!presenting && (
+              <Link className="button-link" href={tests === 0 ? "/" : "/tests"}>
+                {tests === 0 ? "Upload exam results" : "See all tests"}
+              </Link>
+            )}
           </div>
         )}
       </div>
@@ -127,10 +133,11 @@ function Board({ tests }: { tests: TallyTest[] }) {
           {/* A new key replays the flash each time this test has new results. */}
           {version !== firstSeen.current.get(test_id) && <i key={version} className="board-flash" aria-hidden="true" />}
           <Link href={testPath(test_id)}>Test {test_id}</Link>
-          <span>{whole(aggregate.count)}<span className="sr-only"> students</span></span>
-          <span className="board-new">{last_minute > 0 && <>+{whole(last_minute)}<span className="sr-only"> in the last minute</span></>}</span>
+          <span className="sr-only">{spokenScores(aggregate)}{last_minute > 0 && ` ${whole(last_minute)} new in the last minute.`}</span>
+          <span aria-hidden="true">{whole(aggregate.count)}</span>
+          <span aria-hidden="true" className="board-new">{last_minute > 0 && `+${whole(last_minute)}`}</span>
           <SpreadBar stats={aggregate} />
-          <b><span className="sr-only">Average </span>{percent(aggregate.mean)}</b>
+          <b aria-hidden="true">{percent(aggregate.mean)}</b>
         </li>
       ))}
     </ol>
@@ -160,15 +167,17 @@ function useSlidingRows() {
   return list;
 }
 
-/** One short sentence for screen readers each time results arrive. */
-function useAnnouncement(tally: Tally): string {
-  const [announcement, setAnnouncement] = useState("");
+/** One short sentence for screen readers when results arrive. */
+function useNews(tally: Tally): string {
+  const { announcement, announce } = useAnnouncement();
   const told = useRef(tally.results);
   useEffect(() => {
-    const arrived = tally.results - told.current;
-    if (arrived <= 0) return;
-    told.current = tally.results;
-    setAnnouncement(`${plural(arrived, "new result")}. ${whole(tally.results)} in so far.`);
-  }, [tally]);
+    if (tally.results <= told.current) return;
+    announce(() => {
+      const arrived = tally.results - told.current;
+      told.current = tally.results;
+      return `${plural(arrived, "new result")}. ${whole(tally.results)} in so far.`;
+    });
+  }, [tally, announce]);
   return announcement;
 }

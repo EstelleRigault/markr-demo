@@ -148,7 +148,9 @@ input[type="search"], input[type="password"] {
 /* Phones have no room for it, and the link at the bottom of the page does the same */
 @media (max-width: 600px) { .present-icon { display: none; } }
 
-.empty { display: grid; justify-items: start; gap: 1rem; margin-top: 2.5rem; }
+.empty { display: grid; justify-items: start; align-content: start; gap: 1rem; margin-top: 2.5rem; }
+.empty h2 { font-size: 1.5rem; }
+.empty h2 + .lede { margin-top: -0.5rem; }
 .empty p { max-width: 36rem; }
 
 /* Pieces used on more than one page */

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { SMALL_GROUP, clock, movement, percent, plural, whole } from "@/lib/format";
-import { stats, type StatKey } from "@/lib/explain";
+import { spokenSummary, stats, type StatKey } from "@/lib/explain";
 import { useRolling } from "@/lib/hooks";
 import type { LiveTest } from "@/lib/types";
 import { useLiveTest, type Change } from "@/lib/use-live-test";
@@ -56,6 +56,8 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
       <div className="dash-top">
         <div className="dash-title">
           <h1>Test {test.test_id}</h1>
+          {/* Screen readers get the gist first. The details follow under headings they can jump between. */}
+          <p className="sr-only">{spokenSummary(test)}</p>
           <p>
             Results so far, out of {plural(test.marks_available, "mark")}
             {/* For staff, so it stays off the big screen. */}
@@ -99,13 +101,17 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
 
         <div className="stage" key={view}>
           {view === "Live" && (
-            <Histogram test={test} change={change} rows={presenting ? 12 : 16} showAverage />
+            <>
+              <h2 className="sr-only">How the scores are spread</h2>
+              <Histogram test={test} change={change} rows={presenting ? 12 : 16} showAverage />
+            </>
           )}
           {view === "Latest" && <LatestView test={test} change={change} />}
           {view === "Explain" && <ExplainView test={test} change={change} cycle={playing} />}
           {view === "Compare" && <CompareView test={test} limit={presenting ? 6 : 8} />}
         </div>
 
+        <h2 className="sr-only">More statistics</h2>
         <dl className="strip">
           {(["min", "p25", "p50", "p75", "max", "stddev"] as const).map((name) => (
             <Stat key={name} name={name} test={test} change={change} />
@@ -143,7 +149,7 @@ function Stat({ name, test, change, children }: {
   const moved = change !== null && change.previous.aggregate[name] !== value;
   return (
     <div className={`stat stat-${name}`}>
-      <dt id={`stat-${name}`}>{label}{code && <> <code>{code}</code></>}</dt>
+      <dt id={`stat-${name}`}>{label}{code && <> <code aria-hidden={!code.startsWith("p")}>{code}</code></>}</dt>
       <dd>
         <span
           key={moved ? change.key : undefined} // a new key replays the pulse
