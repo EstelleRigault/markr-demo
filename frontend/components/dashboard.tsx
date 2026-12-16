@@ -129,13 +129,14 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
               before={change?.binsBefore}
               changeKey={change?.key}
               stats={aggregate}
+              rows={presenting ? 12 : 16}
             >
               <RangeRail stats={aggregate} />
             </Histogram>
           )}
           {view === "Latest" && <LatestView test={test} change={change} />}
           {view === "Explain" && <ExplainView test={test} change={change} cycle={playing} />}
-          {view === "Compare" && <CompareView test={test} />}
+          {view === "Compare" && <CompareView test={test} limit={presenting ? 6 : 8} />}
         </div>
 
         <dl className="strip">

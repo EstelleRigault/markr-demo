@@ -1,5 +1,5 @@
 /* The big-screen page. Everything is sized in rem, so presenter mode can scale it all at once. */
-html[data-presenting] { font-size: max(16px, min(1.14vw, 2vh)); }
+html[data-presenting] { font-size: max(13px, min(1.14vw, 2vh)); }
 html[data-presenting] .site-header nav { display: none; }
 
 main:has(> .dashboard) { display: flex; }
@@ -105,6 +105,7 @@ main:has(> .dashboard) { display: flex; }
 .axis span { position: absolute; top: 0.375rem; transform: translateX(-50%); }
 .axis span:first-child { transform: none; }
 .axis span:last-child { transform: translateX(-100%); }
+.explain .axis span:nth-child(10) { display: none; }
 
 .rail { display: grid; gap: 0.375rem; margin-top: 0.5rem; }
 .rail-row { position: relative; height: 1rem; }
@@ -130,7 +131,8 @@ main:has(> .dashboard) { display: flex; }
 .swing-now { position: absolute; right: -0.625rem; width: 1.25rem; height: 1.25rem; margin-top: -0.625rem; border-radius: 50%; background: var(--accent); animation: pulse-ring 1.6s ease-out 2; }
 .swing-now b { position: absolute; left: 1.75rem; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 1.75rem; font-weight: 800; font-stretch: 80%; }
 @keyframes pulse-ring { from { box-shadow: 0 0 0 0 var(--accent); } to { box-shadow: 0 0 0 1.25rem transparent; } }
-.feed { margin-top: 0.75rem; overflow: hidden; }
+/* Shows as many entries as fit, so the feed never pushes the ticker off the screen */
+.feed { flex: 1 1 0; min-height: 18rem; margin-top: 0.75rem; overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); }
 .feed li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); padding: 0.625rem 0.75rem; border-top: 1px solid var(--line); }
 .feed time { grid-row: span 2; color: var(--muted); }
 .feed strong { font-size: 1.1875rem; }
@@ -147,6 +149,18 @@ main:has(> .dashboard) { display: flex; }
 .explain-side li[data-chosen] { background: var(--raised); box-shadow: inset 0.3125rem 0 0 var(--accent); }
 .explain-side p { display: none; padding: 0 0.875rem 0.875rem; font-size: 1.25rem; line-height: 1.4; }
 .explain-side li[data-chosen] p { display: block; }
+
+/* On the big screen, one explanation at a time is readable from the back of the hall */
+html[data-presenting] .explain-side ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+html[data-presenting] .explain-side li { border: 0; border-radius: 0.5rem; overflow: hidden; }
+/* The others wait their turn as a row of empty answer bubbles. Their names stay readable to screen readers. */
+html[data-presenting] .explain-side li:not([data-chosen]) button { width: 1.75rem; height: 1.75rem; padding: 0; border-radius: 50%; border: 2px solid var(--ring); overflow: hidden; font-size: 0; }
+html[data-presenting] .explain-side li:not([data-chosen]) { overflow: visible; }
+html[data-presenting] .explain-side li[data-chosen] { order: -1; width: 100%; padding: 0.75rem 0.5rem 0.5rem; margin-bottom: 0.5rem; }
+html[data-presenting] .explain-side li[data-chosen] button { display: grid; gap: 0; font-size: 1.375rem; }
+html[data-presenting] .explain-side li[data-chosen] b { font-size: 4.25rem; font-weight: 800; font-stretch: 78%; line-height: 1.05; }
+html[data-presenting] .explain-side li[data-chosen] p { font-size: 1.4375rem; }
+html[data-presenting] .compare-head { font-size: 0.9375rem; }
 
 /* Compare */
 .compare { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
@@ -188,6 +202,7 @@ main:has(> .dashboard) { display: flex; }
   .strip { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .latest, .explain { grid-template-columns: minmax(0, 1fr); }
   .histogram { min-height: 26rem; }
+  .feed { flex: none; mask-image: none; }
 }
 @media (max-width: 600px) {
   .bars li { padding: 0 3%; --tile: 50% calc(100% / var(--rows)); }

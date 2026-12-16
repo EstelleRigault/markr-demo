@@ -1,1 +1,21 @@
-{}
+{
+  "LST-4": "`./measure.sh`: 8 ms with 5,001 tests.",
+  "LSX-4": "`./measure.sh`: first rows in 70 ms and all 5,001 tests listed in 0.3 seconds.",
+  "OPS-1": "`./measure.sh`: 25 ms after new results with 200,000 students, and 1 ms otherwise.",
+  "ROB-2": "Both images built and started for Intel/AMD and ARM.",
+  "DOC-1": "In the README.",
+  "DOC-2": "In the README.",
+  "DOC-3": "In the README.",
+  "DOC-4": "In the README.",
+  "DOC-6": "In the README.",
+  "DOC-7": "In the README.",
+  "DOC-8": "In the README.",
+  "DOC-5": "Cloned fresh and started by following only the README.",
+  "ROB-9": "In the README.",
+  "VID-1": "TO DO: Alex records the video.",
+  "VID-2": "TO DO: Alex records the video.",
+  "VID-3": "TO DO: Alex records the video.",
+  "VID-4": "TO DO: Alex records the video.",
+  "PRO-1": "Git history in this repository.",
+  "PRO-2": "TO DO: Alex to confirm the time spent."
+}

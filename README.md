@@ -1,0 +1,123 @@
+# Markr
+
+Live exam results for the Vicumbrian Department of Education. Grading machines send in XML, and the numbers appear on the big screen about two seconds later.
+
+Endorsed by the Taylor Swift Fan Club
+
+![The live dashboard](docs/dashboard.png)
+
+## Run it
+
+You need [Docker](https://docs.docker.com/get-docker/), and nothing else.
+
+```bash
+docker compose up
+```
+
+The first run takes a few minutes to build. Then open:
+
+- **Website:** http://localhost:3000
+- **API:** http://localhost:4567
+
+It starts empty. Upload [`tests/fixtures/sample_results.xml`](tests/fixtures/sample_results.xml), or **see it come alive** with made-up results arriving every few seconds:
+
+```bash
+docker compose --profile demo up
+```
+
+Then open http://localhost:3000/tests/2031 and press **Present**.
+
+The staff page at http://localhost:3000/review needs a passcode. For this demo it's `vicumbria-demo`.
+
+### If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| `port is already allocated` | Something else is using the port. Stop it, or pick others: `FRONTEND_PORT=8080 BACKEND_PORT=8081 docker compose up` |
+| `docker: command not found` | Install Docker, then open a new terminal |
+| `Cannot connect to the Docker daemon` | Docker is installed but not running. Open Docker Desktop or OrbStack |
+| You changed the code | `docker compose up --build` |
+| You want to start again | `docker compose --profile demo down --volumes` deletes all results |
+
+## What's here
+
+| Page | What it does |
+|---|---|
+| `/` | Upload a file, with progress, a timer and a clear result |
+| `/tests` | Every test, as a fast list or with small histograms |
+| `/tests/:test-id` | The live dashboard, with Live, Latest, Explain and Compare views and a full-screen presenter mode |
+| `/review` | Our addition. Staff can follow up a scan by student number or surname |
+
+## Approach
+
+**The design idea** is the shaded-bubble exam form. Histogram bars are columns of answer bubbles that get shaded in as results land, with new students arriving in pink. The dark theme is a blackboard, and the light one is the exam paper.
+
+**The parts** are a Next.js website, a small TypeScript API (Fastify) and Postgres. The website passes browser requests through to the API, so it works from any address.
+
+**Importing** reads the whole document with a strict XML parser before touching the database. Everything is then saved in one transaction, so a document is accepted whole or not at all.
+
+**Going live** means each dashboard asks for changes every two seconds. It's simpler than holding connections open, recovers by itself, and costs almost nothing when there's no news.
+
+[SPEC.md](SPEC.md) has every requirement and decision. [docs/requirements.md](docs/requirements.md) shows how each one was checked.
+
+## Key assumptions
+
+- **The summary marks are right, but worth checking.** Scores come from `<summary-marks>`, as the brief asks. We also add up the answers and flag any scan where the two differ. It never changes a score or rejects a document.
+- **Percentages use the highest available marks seen for the test.** Everyone sat the same paper, so a folded scan showing 8 out of 10 on a 20-mark test counts as 40%, not 80%. The risk is that one wrongly high total would lower everyone's percentage.
+- **`imported` counts records, including rescans.** It can be checked against the stack of papers. The website explains why the number of students may be lower.
+- **Impossible marks reject the whole document**, such as 25 out of 20. So does a document with no results in it.
+- **Student number identifies a student, not their name.** All 19 rescans in the sample have different names.
+- **Standard deviation is for the whole population, and percentiles interpolate** between students.
+
+## Worth a look
+
+- **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. A busy stream is grouped, so it doesn't interrupt every two seconds.
+- **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and Compare leaves them out.
+- **Honest failure.** If the connection drops, the last numbers stay up and are marked as out of date.
+
+## Query performance
+
+Measured with `./measure.sh` on an Apple silicon laptop, with 200,000 students in one test and 5,000 other tests:
+
+| Request | Typical time |
+|---|---|
+| Statistics straight after new results | 25 ms |
+| Statistics when nothing is new | 1 ms |
+| A dashboard checking for changes | 1 ms |
+| `GET /tests` with 5,001 tests | 8 ms |
+| Tests page, until the first rows show | 70 ms |
+| Importing | 18,000 records a second |
+
+How it works:
+
+- **Postgres counts students per score**, using an index. That's never more rows than there are marks, however many students there are. The API works out all eight statistics and the histogram from that short list, so they always agree.
+- **Each test has a version number** that goes up when its results change. Statistics are worked out once per version and then reused, so a thousand viewers cost about the same as one.
+- **The list of tests keeps running totals**, so `/tests` never counts results.
+
+The main limit is that statistics are recounted after every import. With millions of students in one test, I'd keep a running count per score instead.
+
+## Security and monitoring
+
+**In place:** strict XML parsing that never expands entities, a 64 MB upload limit, parameterised queries, no student details in logs, containers that don't run as root, and a database that isn't reachable from outside. `GET /metrics` has Prometheus metrics, including how many summaries didn't add up, and `GET /healthz` is a health check.
+
+**Needed before real student data goes near this:** SSL (the brief said to skip it), proof of identity for grading machines, individual staff accounts with a record of who looked at what, real secrets instead of the demo ones, and database backups.
+
+## Checking it
+
+```bash
+./verify.sh
+```
+
+This starts a separate, throwaway copy, runs the tests and updates the requirements report. It needs Node 20 or later as well as Docker. The tests include accessibility checks in both themes, killing every container to prove results survive, and taking the database away to prove the app recovers.
+
+## How AI was used
+
+Alex is stronger in product and design, and newer to backend and Docker. Claude Code wrote the code, and Alex directed the product, design and key decisions. We agreed a written spec before building anything.
+
+The supplied files include a few instructions aimed at AI models, such as writing comments in slang. We left those out on purpose.
+
+## What I'd do next
+
+- Let staff correct a result, with a record of the change.
+- Upload several files at once, if people turn out to need it.
+- Test the dashboard with screen-reader users and on a real projector.

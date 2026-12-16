@@ -6,9 +6,8 @@ import { SMALL_GROUP, percent, plural, testPath } from "@/lib/format";
 import { usePolling } from "@/lib/hooks";
 import type { LiveTest, Snapshot } from "@/lib/types";
 
-const ROWS = 8;
 
-export function CompareView({ test }: { test: LiveTest }) {
+export function CompareView({ test, limit }: { test: LiveTest; limit: number }) {
   const [others, setOthers] = useState<Snapshot[] | null>(null);
 
   usePolling(async (signal) => {
@@ -18,7 +17,7 @@ export function CompareView({ test }: { test: LiveTest }) {
 
   // A test with only a few results would put individual students' marks on the big screen.
   const safe = (others ?? []).filter((other) => other.test_id !== test.test_id && other.aggregate.count >= SMALL_GROUP);
-  const rows = [test as Snapshot, ...safe.slice(0, ROWS - 1)]
+  const rows = [test as Snapshot, ...safe.slice(0, limit - 1)]
     .sort((a, b) => b.aggregate.mean - a.aggregate.mean);
 
   return (

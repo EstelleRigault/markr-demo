@@ -3,14 +3,14 @@
 This is our working reference for the challenge. It holds every requirement from the brief, the decisions we've made, and the build plan.
 
 - **Due:** 16 December 2026
-- **Current stage:** planning. Nothing is built yet.
-- **Next step:** Alex answers the last questions, then we build it end to end.
+- **Current stage:** built and tested. Alex is reviewing.
+- **Next step:** Alex reviews the app and README, then records the video.
 
 ## How to use this document
 
 - The brief is the source of truth. If this document disagrees with it, the brief wins and we fix this document.
 - Each requirement has an ID, such as `IMP-3`, to use in conversations, tests and commits.
-- Tick a requirement only once it has been checked in the running app.
+- `./verify.sh` ticks each requirement when its tests pass, or when `tests/manual.json` says how it was checked.
 - *(Implied)* marks something the brief hints at but doesn't state outright.
 - When a decision changes, update section 3 in the same commit as the code.
 
@@ -274,7 +274,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 | D9 | Percentages use the highest available marks seen for the test | Everyone sat the same paper, and a folded scan can't inflate a score. Risk: one wrongly high total lowers everyone's percentage. | Agreed |
 | D10 | `imported` counts records, not students, and the website makes merging explicit | Matches the brief's wording, can be checked against the stack of papers, and nobody thinks results went missing | Agreed |
 | D11 | Population standard deviation | The brief's example shows `0.0` for one result. The sample version is undefined there. | Agreed |
-| D12 | Percentiles interpolate between scores | A common method, built into Postgres. The brief doesn't name one. | Agreed |
+| D12 | Percentiles interpolate between scores | A common method. The brief doesn't name one. | Agreed |
 | D13 | API returns full precision and the website rounds | Keeps the data exact and the screen readable | Agreed |
 
 ### What we accept and store
@@ -288,6 +288,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 | D18 | Keep every scan as it arrived, including names when present. Names appear only on the review page. Records with no name or scan time are still accepted. | If a student number is misread, the name and original scans are how someone works out what happened | Agreed |
 | D19 | Reject marks that aren't whole numbers, are negative, or exceed the available marks. Reject zero available marks. One bad record rejects the whole document, and the error says which record and why. | They can't produce a valid percentage, and the brief warns that partly accepted documents cause confusion | Agreed |
 | D20 | Reject the wrong `Content-Type` with `400` | The brief says `400` for any kind of failure | Agreed |
+| D32 | Reject a document with no results in it | It's missing the most important bit, and reporting success would hide a fault | Proposed |
 
 ### Checking the summary marks
 
@@ -311,9 +312,9 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 | ID | Decision | Why | Status |
 |---|---|---|---|
 | D28 | Build in a new, clean folder with its own Git history, next to the supplied files. Leave those untouched. | Alex's request | Agreed |
-| D29 | Creativity and design come first, once the requirements are met | It's what will set this apart | Agreed |
-| D30 | Views switch only when asked. Automatic switching belongs to presenter mode. | Automated tests and screen-reader users always find the same page | Proposed |
-| D31 | Visual direction: election-night broadcast, with a light and a dark theme | Suits live public results. Dark looks dramatic, and light reads better in a bright hall. | Proposed |
+| D29 | Creativity and design come first, once the requirements are met | The dashboard is the heart of the brief | Agreed |
+| D30 | Views switch only when asked. Automatic switching belongs to presenter mode. | Automated tests and screen-reader users always find the same page | Agreed |
+| D31 | Visual direction: election-night broadcast, drawn with exam-form answer bubbles. Dark is a blackboard, light is the exam paper. | Suits live public results and belongs to this subject. Dark looks dramatic, and light reads better in a bright hall. | Agreed |
 
 ## 4. Facts about the sample data
 
@@ -352,16 +353,21 @@ Browser ──► Website (port 3000) ─┘
 ```
 docker-compose.yml
 README.md
+verify.sh            checks every requirement
+measure.sh           measures speed
 SPEC.md              this document
-sample_results.xml
-backend/             the API and its tests
-frontend/            the website and its tests
+backend/             the API and demo mode
+frontend/            the website
+tests/               tests, sample data and manual checks
+docs/                requirements report and pictures
 ```
 
-**Data.** Two tables:
+**Data.** The main tables:
 
-- `scans` keeps every scan as it arrived: names, student number, test ID, scan time, summary marks and tallied marks. The review page and scan counts use it.
+- `tests` has one row per test with running totals, and a version number that goes up when anything changes.
+- `scans` keeps every scan as it arrived: names, student number, test ID, scan time, summary marks and tallied marks. The review page uses it.
 - `results` has one row per student per test, with the highest marks. The statistics use it, so they stay fast. The test ID and student number together identify a row, so the database itself prevents duplicates.
+- `activity` records what each import did to each test, as groups only. The Latest view uses it.
 
 **Importing**
 
@@ -372,7 +378,7 @@ frontend/            the website and its tests
 
 **Web addresses.** `/tests` is both a website page and an API address. On port 3000, `/tests` shows the page, `/api/...` passes through to the API, and `/import` passes straight through.
 
-**Speed.** Calculate statistics in Postgres. Measure against a large generated dataset, then optimise only if the results call for it. Put the measurements in the README.
+**Speed.** Postgres counts students per score, and the API works out every statistic from that short list. Results are reused until the test's version changes. Measurements are in the README.
 
 **Security and monitoring.** Safe XML parsing, an upload size limit, parameterised database queries, no student details in logs, a health check and basic request metrics. The README will say what's missing for real use, such as individual logins and SSL.
 
@@ -380,43 +386,44 @@ frontend/            the website and its tests
 
 ### Phase 1: Foundations
 - [x] Install OrbStack and confirm Docker works
-- [ ] Create the clean project folder and set up Git, then move this spec and copy the sample data into it
-- [ ] Get an empty website, API and database starting with `docker compose up`
+- [x] Create the clean project folder and set up Git, then move this spec and copy the sample data into it
+- [x] Get an empty website, API and database starting with `docker compose up`
 
 **Done when:** ports 3000 and 4567 both respond.
 
 ### Phase 2: API
-- [ ] Import, with tests for every `IMP` requirement
-- [ ] Statistics, test list and histogram, with tests
-- [ ] Summary marks check, with tests using made-up differences, because the sample has none
-- [ ] Check that data survives a restart
+- [x] Import, with tests for every `IMP` requirement
+- [x] Statistics, test list and histogram, with tests
+- [x] Summary marks check, with tests using made-up differences, because the sample has none
+- [x] Check that data survives a restart
 
 **Done when:** the sample file gives the numbers in section 4.
 
 ### Phase 3: Working website
-- [ ] All three pages, working but plain
-- [ ] Scan, merged and needs-checking counts on the tests page
-- [ ] Review page, after the three required pages work
-- [ ] Demo mode
-- [ ] Live updates and screen-reader announcements
-- [ ] Browser tests for the main journeys
+- [x] All three pages, working but plain
+- [x] Scan, merged and needs-checking counts on the tests page
+- [x] Review page, after the three required pages work
+- [x] Demo mode
+- [x] Live updates and screen-reader announcements
+- [x] Browser tests for the main journeys
 
 **Done when:** an upload in one tab updates the test page in another within 10 seconds.
 
 ### Phase 4: Design
-- [ ] Agree on a visual direction with Alex
-- [ ] Design the Live view, then Explain, Latest and Compare, then presenter mode
-- [ ] Design the upload page, then the tests page
-- [ ] Check empty, error, not-found, small-group and disconnected states
-- [ ] Check keyboard use, VoiceOver, contrast and reduced motion
+- [x] Agree on a visual direction with Alex
+- [x] Design the Live view, then Explain, Latest and Compare, then presenter mode
+- [x] Design the upload page, then the tests page
+- [x] Check empty, error, not-found, small-group and disconnected states
+- [x] Check contrast, reduced motion and screen-reader labels automatically
+- [ ] Alex tries it with VoiceOver and the keyboard
 
 **Done when:** Alex is happy to show it on a big screen.
 
 ### Phase 5: Prove it and hand in
-- [ ] Measure speed with a large dataset
-- [ ] Write the README
-- [ ] Run it from a fresh copy, following only the README, and check each `ROB` requirement
-- [ ] Go through every requirement in section 2
+- [x] Measure speed with a large dataset
+- [x] Write the README
+- [x] Run it from a fresh copy, following only the README, and check each `ROB` requirement
+- [x] Go through every requirement in section 2
 - [ ] Alex records the video
 - [ ] Submit
 
@@ -430,10 +437,8 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 
 | ID | Question | Suggested answer |
 |---|---|---|
-| Q1 | How do we submit: GitHub link, zip or something else? The brief doesn't say. | Alex to check Stile's email |
-| Q2 | Are D30 and D31 right? | Yes |
-| Q3 | Below how many results should the small-group warning appear? | Fewer than 5 |
-| Q4 | Should the project go to a private GitHub repository? | Yes, once Alex approves |
+| Q1 | How is this submitted? The brief doesn't say. | Alex to check |
+| Q2 | Is D32 right? | Yes |
 
 ## 9. Change log
 
@@ -447,3 +452,4 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | Added the fuller upload page (section 2.14, D26, D27). Revised D16 and D17. |
 | 16 Dec 2026 | D16 and D17 agreed. Bulk upload considered and left out for now (D27). |
 | 16 Dec 2026 | Alex approved the full build, so earlier Proposed decisions are now Agreed. Added the tests page, live dashboard and robust setup (sections 2.15-2.17, D28-D31). |
+| 16 Dec 2026 | Built end to end. Updated the technical plan to match, and added D32. |

@@ -5,6 +5,8 @@
  */
 const target = process.env.IMPORT_URL || "http://localhost:4567/import";
 const pauseMs = Number(process.env.DEMO_PAUSE_MS) || 2500;
+// Each run invents new students, so restarting the demo doesn't look like a wave of rescans.
+const run = String(Math.floor(Date.now() / 1000) % 1_000_000).padStart(6, "0");
 
 interface Exam {
   id: string;
@@ -51,7 +53,7 @@ function batch(exam: Exam, size: number): string {
   const papers: string[] = [];
   for (let i = 0; i < size; i += 1) {
     exam.students += 1;
-    const student = `${exam.id}${String(exam.students).padStart(5, "0")}`;
+    const student = `${run}${String(exam.students).padStart(4, "0")}`;
     const share = Math.min(1, Math.max(0, exam.ability + bell() * exam.spread));
     const obtained = Math.round(share * exam.marks);
     // A folded paper scores low first, then gets scanned again.
