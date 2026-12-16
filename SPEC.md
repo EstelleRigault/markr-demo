@@ -512,5 +512,5 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | The upload page shows where broken XML went wrong (UPX-13, D45), and the README covers repairing files in production, at Alex's request. |
 | 16 Dec 2026 | Rewrote what screen readers hear (ACC-5) and slowed spoken updates to every 30 seconds (ACC-6, D46), at Alex's request. Fixed the missing shaded bubble on Explain while presenting. |
 | 16 Dec 2026 | Checked every page with no results, because reviewers start empty. Fixed the stretched button on the empty Tally Room, gave Review its own empty message, and made the README lead with your own data and show how to clear the demo. |
-| 16 Dec 2026 | Rewrote the README at Alex's request: much shorter, the two user groups made explicit, and new pictures of both modes and themes (D47). |
+| 16 Dec 2026 | Reworked the README together. Alex set the direction: write for busy people, lead with the two user groups, and match the video. Claude drafted it and took new pictures of both modes and themes (D47). |
 | 16 Dec 2026 | After a mock review: presenter mode holds back small groups (DSH-13, D48), the README and D9 admit the gap with a misread total, and the status notes are up to date. |

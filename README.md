@@ -18,7 +18,7 @@ o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-
 
 Endorsed by the Taylor Swift Fan Club
 
-**Jump to:** [Run it](#run-it) · [The same four points as my video](#the-same-four-points-as-my-video) · [Query performance](#query-performance) · [Security and metrics](#security-and-metrics)
+**Jump to:** [Run it](#run-it) · [Main points from my video](#main-points-from-my-video) · [Query performance](#query-performance) · [Security and metrics](#security-and-metrics)
 
 ## Two groups of people, two modes
 
@@ -78,33 +78,39 @@ docker compose --profile demo up
 
 </details>
 
-## The same four points as my video
+## Main points from my video
 
 ### How I used AI
 
-- I'm stronger in product and design, and newer to backend and Docker.
-- Claude Code wrote the code. I agreed a spec with it first, and made the product and design decisions.
-- Then I used the product and pushed back. The big board jumped around too much to follow, so I slowed it to every 10 seconds. Screen readers were interrupted too often, so now it's every 30 seconds at most.
-- The brief includes instructions aimed at AI, like writing comments in slang. I left those out on purpose.
+- I followed the latest advice from the Claude Code team, including Addy Osmani: be ambitious, start with a big spec, then refine across several agents.
+- I made the key decisions in the spec first, then Claude Code wrote the code.
+- Refining it meant using it and changing what didn't work. The big board jumped around too much to follow, so I slowed it to every 10 seconds. Screen readers were interrupted too often, so now it's every 30 seconds at most.
+- For review, I made a custom skill that mocked your hiring panel. It genuinely helped me improve the design. For example, it caught that the big screen could show one student's mark, so presentation mode now waits for five results.
 
 ### Key assumptions
 
+I only had one sample file, so I had to make some calls about the data. I also created a demo that keeps sending in made-up results, so I could review the design as I went. I'd look at these assumptions again with more real results, and I'd expect a real system to need a more robust answer for some of them.
+
+- **There are two groups of users**, the Minister and the staff. So it's one product with two modes.
 - **Trust the summary marks, but check them.** They always set the score. If the answers don't add up to the same total, staff can see it on the Review page.
 - **One bad record rejects the whole file.** With exam results, a clear "no" is better than a quiet gap.
-- **A student is their number, not their name.** All 19 rescans in the sample have different names. If someone is scanned twice, their highest mark counts.
+- **A student is their number, not their name.** All 19 rescans in the sample have different names. If someone is scanned twice, their highest mark counts. More sample data would show whether those names are a quirk of the sample or a real mix-up between students.
 - **Everyone sat the same paper.** If a folded scan shows fewer marks available, we use the highest total seen for that test. The gap is that one paper misread as "out of 200" would lower everyone's percentage. Nothing flags that yet, and scanning it again won't undo it. Next, I'd use the total most papers agree on, and send the odd one to Review.
 
 ### My approach
 
-- **Few parts:** a Next.js website, a small TypeScript API and Postgres.
-- **All or nothing:** each file is checked completely, then saved in one step. Results survive a restart.
-- **Simple live updates:** dashboards ask for changes every two seconds. There's no connection to keep open, so they recover by themselves.
+My skill tree points are heavily invested in product and design, and much less in backend and Docker. So I kept the tech standard and put the extra effort into the experience.
+
+- **Standard tech, few parts:** a Next.js website, a small TypeScript API and Postgres.
+- **Ready for the AWS bill not being paid:** servers can turn off at any time. Each file is checked, then saved in one step, so a shutdown halfway through never leaves part of a file behind. When the servers come back on, the results are still there.
+- **Live updates that recover:** dashboards ask for changes every two seconds. If the connection drops, the last numbers stay up, marked as out of date. They catch up by themselves once it's back.
 
 ### Worth a look
 
-- **The Tally Room**, which I added so the Minister can start with every test, then open one.
-- **Accessibility.** Screen readers hear a short summary first, then the detail. I checked it with VoiceOver, and [you can too](docs/accessibility.md).
-- **Privacy.** With one result, the "average" is one child's mark. Groups under five stay off the Tally Room, and presentation mode waits for five results before showing a test's numbers. At a desk, staff see them with a warning.
+- **Presentation mode**, which is meant to feel like election night. The Minister starts in the Tally Room with every test, opens one, and can then move on to the next.
+- **The Review page**, where staff follow up scans that don't add up.
+- **Accessibility.** Screen readers hear a short summary first, then the detail.
+- **Privacy.** With one result, the "average" is one student's mark. Groups under five stay off the Tally Room, and presentation mode waits for five results before showing a test's numbers. At a desk, staff see them with a warning.
 
 ## Query performance
 
