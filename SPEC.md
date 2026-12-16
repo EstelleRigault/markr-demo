@@ -109,6 +109,7 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 - [x] **OPS-1** Statistics are fast enough that the bars don't visibly stutter during live updates.
 - [x] **OPS-2** Consider security. The brief raises it without details. *(Implied)*
 - [x] **OPS-3** Consider metrics. The brief raises them without details. *(Implied)*
+- [x] **OPS-4** Our addition: count page views and key clicks, with nothing that identifies a person or a test.
 
 ### 2.9 Running it
 
@@ -202,6 +203,7 @@ Builds on the `UPL` requirements in section 2.5, which still all apply.
 - [x] **UPX-9** Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry.
 - [x] **UPX-10** If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again.
 - [x] **UPX-11** List the uploads made since the page was opened, with file name, time, result and record count.
+- [x] **UPX-13** If the XML can't be read, show that line of the file and mark where reading stopped. Screen readers hear the reason first, not the XML.
 
 **On the way in**
 
@@ -266,6 +268,15 @@ The whole exam season on one board, at `/tally-room`. It's where a public walk-t
 - [x] **TAL-6** Screen readers hear one short, grouped sentence when results arrive, and nothing on first load.
 - [x] **TAL-7** Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused.
 
+### 2.19 Our addition: accessibility beyond the brief
+
+The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility.md) explains how to check it by hand.
+
+- [x] **ACC-1** Every page passes the automated checks in both themes, including AAA text contrast. While presenting, the faint controls reach AA.
+- [x] **ACC-2** The keyboard never loses its place when a control it was on disappears.
+- [x] **ACC-3** Search results, file problems and a lost connection are announced, not just shown.
+- [x] **ACC-4** Every page works at 400% zoom without scrolling sideways.
+
 ## 3. Decisions
 
 **Agreed** means Alex has approved it. **Proposed** means we'll go ahead with it unless Alex objects.
@@ -316,6 +327,7 @@ The whole exam season on one board, at `/tally-room`. It's where a public walk-t
 | D41 | Keep scans to check off the tests page, and show them as a plain link on each test's own page | Alex's feedback. The tests page is for finding a test and seeing its counts, and the warnings were the brightest thing on it | Agreed |
 | D42 | Lighter design: Instrument Sans at medium weight, few boxes, and bright colour only for results, the main button and problems. A shaded answer bubble marks whatever is chosen or counted | Alex's feedback. Heavy type and solid colour everywhere competed with the results | Agreed |
 | D43 | Start presenting from an icon in the menu, or a plain "Switch to presentation mode" link in the bottom corner of the Tally Room, the tests page and each test. From Upload or Review, the icon opens the Tally Room. While presenting, that corner holds the few controls needed, kept faint. One Pause stops everything, including the ticker | Alex's feedback. The big screen should show only what's needed, but nobody should miss the mode in a demo | Agreed |
+| D44 | Count page views and clicks in the metrics we already have. Don't add PostHog or Sentry, or pretend to. The README says where each would go | Alex's call. The topics should be covered without fake code | Agreed |
 
 ### Checking the summary marks
 
@@ -333,6 +345,7 @@ The whole exam season on one board, at `/tally-room`. It's where a public walk-t
 |---|---|---|---|
 | D26 | A feature-rich upload page with instructions, drag and drop, live status and a timer | Officials need to know exactly what is happening to their results | Agreed |
 | D27 | One file at a time, with no bulk upload for now | One file can already hold any number of results, and the machines send theirs automatically. Each file gets one clear answer. | Agreed |
+| D45 | Show where a broken file went wrong, but don't repair it. The README says how a repair would work in production | A wrong guess in an exam result is worse than a rejection, and the brief says to reject the whole document. Promising a repair on the page would be pretending | Agreed |
 
 ### Dashboard and delivery
 
@@ -488,3 +501,6 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | The demo now has 48 tests, and the Tally Room can page through all of them (TAL-7, D40), at Alex's request. |
 | 16 Dec 2026 | Took visual weight out of every page at Alex's request: new font, more compact upload, review and tests pages, and scans to check removed from the tests page (CHK-7, D41, D42). |
 | 16 Dec 2026 | Presenter mode now covers the tests page too, with its controls moved to a faint line in the bottom corner (TAL-5, D43), at Alex's request. |
+| 16 Dec 2026 | Strict accessibility review at Alex's request. Fixed lost keyboard focus, silent messages, weak borders and the review table at high zoom, and added section 2.19. |
+| 16 Dec 2026 | Added simple usage counts (OPS-4, D44), and a README section on what production would need, at Alex's request. |
+| 16 Dec 2026 | The upload page shows where broken XML went wrong (UPX-13, D45), and the README covers repairing files in production, at Alex's request. |

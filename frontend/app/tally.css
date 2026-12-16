@@ -16,6 +16,7 @@
 .board-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .board-pages span { color: var(--muted); }
 .board-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 2rem; }
+.board-foot a { padding-block: 0.25rem; }
 /* Eight rows share whatever height the screen has, so the whole board is always in view */
 .board ol { flex: 1 1 0; min-height: 26rem; display: grid; grid-template-rows: repeat(8, minmax(0, 5.5rem)); }
 .board-row { display: grid; grid-template-columns: minmax(8rem, 0.5fr) 6rem 6.5rem minmax(0, 1fr) 6rem; align-items: center; gap: 1.25rem; padding-inline: 0.875rem; }

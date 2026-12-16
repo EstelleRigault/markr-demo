@@ -25,6 +25,23 @@ export const records = new Counter({
   registers: [registry],
 });
 
+/** The only names we count. Anyone can call /usage, so a fixed list stops it filling up with made-up ones. */
+const usageNames: Record<string, string[]> = {
+  viewed: ["upload", "tally-room", "tests", "test", "review"],
+  clicked: ["present", "live", "latest", "explain", "compare", "newest", "all-tests"],
+};
+const usage = new Counter({
+  name: "markr_usage_total",
+  help: "Pages viewed and buttons clicked on the website",
+  labelNames: ["event", "name"],
+  registers: [registry],
+});
+export function countUsage(event: unknown, name: unknown): void {
+  const known = Object.entries(usageNames).some(([key, names]) => key === event && names.includes(name as string));
+  if (known) usage.inc({ event: event as string, name: name as string });
+}
+
 // Start every series at zero, so a graph shows "none yet" rather than nothing.
 for (const outcome of ["accepted", "rejected", "failed"]) documents.inc({ outcome }, 0);
 for (const summary_check of ["matched", "differs", "unchecked"]) records.inc({ summary_check }, 0);
+for (const [event, names] of Object.entries(usageNames)) for (const name of names) usage.inc({ event, name }, 0);

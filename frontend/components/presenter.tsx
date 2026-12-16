@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { testPath } from "@/lib/format";
 import { useReducedMotion } from "@/lib/hooks";
 
@@ -67,6 +67,8 @@ export function PresenterProvider({ children }: { children: React.ReactNode }) {
 export function PresenterBar({ page, plays = false }: { page: "tally" | "tests" | "test"; plays?: boolean }) {
   const { presenting, playing, setPlaying, lastTest, start, stop } = usePresenter();
 
+  const bar = useRef<HTMLDivElement>(null);
+
   // Only pages with this bar get the big-screen layout, so there's always a way out of it.
   useLayoutEffect(() => {
     if (!presenting) return;
@@ -74,15 +76,23 @@ export function PresenterBar({ page, plays = false }: { page: "tally" | "tests" 
     return () => document.documentElement.removeAttribute("data-presenting");
   }, [presenting]);
 
+  // Starting or stopping removes the button that was pressed. Keep the keyboard here instead of losing its place.
+  useEffect(() => {
+    if (!presenting) return;
+    const element = bar.current;
+    element?.focus({ preventScroll: true });
+    return () => element?.focus({ preventScroll: true });
+  }, [presenting]);
+
   if (!presenting) {
     return (
-      <div className="presenter-bar">
-        <button type="button" className="presenter-start" onClick={start}>Switch to presentation mode</button>
+      <div className="presenter-bar" ref={bar} tabIndex={-1}>
+        <button type="button" className="presenter-start" data-track="present" onClick={start}>Switch to presentation mode</button>
       </div>
     );
   }
   return (
-    <div className="presenter-bar" role="group" aria-label="Presenting">
+    <div className="presenter-bar" ref={bar} tabIndex={-1} role="group" aria-label="Presenting">
       {page !== "tally" && <Link href="/tally-room">Tally Room</Link>}
       {page !== "tests" && <Link href="/tests">Tests</Link>}
       {page !== "test" && lastTest && <Link href={testPath(lastTest)}>Test {lastTest}</Link>}

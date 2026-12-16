@@ -47,7 +47,9 @@ export function TestList({ first, total }: { first: TestSummary[]; total: number
         <div className="page-head">
           <div>
             <h1>Tests</h1>
-            <p className="lede">{plural(count, "test")} with results. Choose one to watch it live.</p>
+            {!query && <p className="lede">{plural(count, "test")} with results. Choose one to watch it live.</p>}
+            {/* Always on the page, so screen readers notice it fill. */}
+            <p className="lede" aria-live="polite">{query && `${whole(shown.length)} of ${plural(count, "test")} match.`}</p>
           </div>
           <div className="tests-find">
             <label htmlFor="find">Find a test</label>

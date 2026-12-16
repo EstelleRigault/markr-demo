@@ -9,6 +9,7 @@ import "./tally.css";
 import "./review.css";
 import { PresenterProvider } from "@/components/presenter";
 import { QuietRouteAnnouncer, SiteHeader } from "@/components/site-header";
+import { Usage } from "@/components/usage";
 
 export const metadata: Metadata = {
   title: { default: "Vicumbrian exam results", template: "%s | Vicumbrian exam results" },
@@ -33,6 +34,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <main id="main" tabIndex={-1}>{children}</main>
         </PresenterProvider>
         <QuietRouteAnnouncer />
+        <Usage />
       </body>
     </html>
   );

@@ -3,7 +3,7 @@ import { finished } from "node:stream/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import Fastify, { LogController, type FastifyError, type FastifyRequest } from "fastify";
 import { config } from "./config.js";
-import { documents, records, registry, requestDuration } from "./metrics.js";
+import { countUsage, documents, records, registry, requestDuration } from "./metrics.js";
 import { DocumentError, parseResults, type Scan } from "./parse.js";
 import type { Store } from "./store.js";
 
@@ -14,7 +14,8 @@ const isOurFault = (error: FastifyError) => (error.statusCode ?? 500) >= 500;
 
 export function buildApp(store: Store) {
   const app = Fastify({
-    logger: { level: config.logLevel },
+    // Postgres can quote the row it was saving in an error, and that could include a student.
+    logger: { level: config.logLevel, redact: ["err.detail", "err.where"] },
     requestTimeout: 5 * 60 * 1000,
     // Fastify's own request logs include full addresses. Ours record only the route.
     logController: new LogController({ disableRequestLogging: true }),
@@ -134,6 +135,12 @@ export function buildApp(store: Store) {
       });
     },
   );
+
+  /** Counts a page view or a click. The totals appear in /metrics. */
+  app.post<{ Body: { event?: unknown; name?: unknown } | null }>("/usage", async (request, reply) => {
+    countUsage(request.body?.event, request.body?.name);
+    return reply.code(204).send();
+  });
 
   app.get("/healthz", async () => {
     await store.ping();

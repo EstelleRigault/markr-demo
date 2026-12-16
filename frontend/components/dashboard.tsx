@@ -10,6 +10,7 @@ import { CompareView } from "./compare-view";
 import { ExplainView } from "./explain-view";
 import { Histogram } from "./histogram";
 import { LatestView } from "./latest-view";
+import { ConnectionNotice } from "./offline";
 import { PresenterBar, usePresenter } from "./presenter";
 import { Ticker } from "./ticker";
 import { ToCheck } from "./to-check";
@@ -70,7 +71,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
         <div className="dash-controls">
           <div className="switch" role="group" aria-label="View">
             {views.map((name) => (
-              <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)}>
+              <button key={name} type="button" data-track={name.toLowerCase()} aria-pressed={view === name} onClick={() => setView(name)}>
                 {name}
                 {playing && view === name && (
                   <i className="view-timer" aria-hidden="true" style={{ animationDuration: `${VIEW_SECONDS}s` }} />
@@ -118,11 +119,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
           individual student did. Think before showing them publicly.
         </p>
       )}
-      {!connected && (
-        <p className="notice">
-          <strong>Connection lost.</strong> These are the last numbers we received. We&apos;re still trying.
-        </p>
-      )}
+      <ConnectionNotice connected={connected} />
 
       <Ticker test={test} />
       <PresenterBar page="test" plays />

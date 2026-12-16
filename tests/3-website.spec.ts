@@ -7,10 +7,12 @@ const present = (page: Page) => page.getByRole("main").getByRole("button", { nam
 const picker = (page: Page) => page.getByLabel(/xml file/i);
 const uploadButton = (page: Page) => page.getByRole("button", { name: /^upload$/i });
 
-async function checkAccessibility(page: Page) {
+/** Every WCAG rule axe knows, up to AAA. While presenting, the faint controls only need to reach AA. */
+async function checkAccessibility(page: Page, { presenting = false } = {}) {
   // Wait for entrance animations, because half-faded text fails contrast checks.
   await page.waitForTimeout(1500);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice", ...(presenting ? [] : ["wcag2aaa"])];
+  const { violations } = await new AxeBuilder({ page }).options({ runOnly: { type: "tag", values: tags } }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
 }
 
@@ -51,6 +53,28 @@ test.describe("upload page", () => {
     await expect(page.getByRole("alert")).toContainText("Nothing from this file was saved");
     await expect(page.getByRole("status")).toHaveText("");
     await expect(uploadButton(page)).toBeEnabled();
+  });
+
+  test("[UPX-9] [UPX-13] broken XML shows the line and marks where reading stopped", async ({ page }) => {
+    await page.goto("/");
+    // The example in the brief, with its missing quote after "4". Blank lines at the start mustn't shift the line.
+    const broken = '\n\n<mcq-test-results>\r\n  <mcq-test-result>\r\n    <answer question="4 marks-available="1" marks-awarded="1">AC</answer>\r\n';
+    await picker(page).setInputFiles(file(broken));
+    await uploadButton(page).click();
+    await expect(page.getByRole("alert")).toContainText("Invalid XML format (line 3, column 42)");
+    const problem = page.getByRole("figure");
+    await expect(problem).toContainText("Line 3 of your file");
+    await expect(problem.locator("code")).toHaveText('<answer question="4 marks-available="1" marks-awarded="1">AC</answer>');
+    await expect(problem.locator("mark")).toHaveText("1");
+    await expect(page.getByRole("alert")).not.toContainText("<answer");
+    await checkAccessibility(page);
+
+    // Nothing useful to show when the file just stops, so the message stands alone.
+    await picker(page).setInputFiles(file("<mcq-test-results>\n"));
+    await expect(problem).toHaveCount(0);
+    await uploadButton(page).click();
+    await expect(page.getByRole("alert")).toContainText("Invalid XML format");
+    await expect(problem).toHaveCount(0);
   });
 
   test("[UPL-3] [UPX-4] an empty file can't be sent", async ({ page }) => {
@@ -502,9 +526,21 @@ test.describe("review page", () => {
   });
 });
 
+test("[OPS-4] counts page views and clicks, and sends nothing about the test or the person", async ({ page }) => {
+  const id = newId("private");
+  await send(scores(id, [5, 6, 7, 8, 9]));
+  const sent: string[] = [];
+  page.on("request", (request) => request.url().endsWith("/api/usage") && sent.push(request.postData() ?? ""));
+  await open(page, id);
+  await page.getByRole("button", { name: "Explain" }).click();
+  await expect.poll(() => sent).toEqual(['{"event":"viewed","name":"test"}', '{"event":"clicked","name":"explain"}']);
+  const metrics = await (await fetch(`${process.env.API_URL || "http://localhost:4568"}/metrics`)).text();
+  expect(metrics).toMatch(/markr_usage_total\{event="clicked",name="explain"\} [1-9]/);
+});
+
 test.describe("automated accessibility checks", () => {
   for (const theme of ["dark", "light"]) {
-    test(`[DET-2] [DET-3] every page passes in the ${theme} theme`, async ({ page }) => {
+    test(`[DET-2] [DET-3] [ACC-1] every page passes in the ${theme} theme`, async ({ page }) => {
       test.setTimeout(90_000);
       const id = newId();
       await send(doc(...[4, 5, 6, 7, 8, 9].map((o, i) => paper({ test: id, student: String(i), obtained: o, extra: answers(i ? o : 1, 10) }))));
@@ -528,6 +564,11 @@ test.describe("automated accessibility checks", () => {
         await page.getByRole("button", { name: view, exact: true }).click();
         await checkAccessibility(page);
       }
+      await present(page);
+      await checkAccessibility(page, { presenting: true });
+      await page.getByRole("link", { name: "Tests" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
+      await checkAccessibility(page, { presenting: true });
       await page.goto("/review");
       await page.getByLabel("Staff passcode").fill("vicumbria-demo");
       await page.getByRole("button", { name: "Open review" }).click();
@@ -536,4 +577,74 @@ test.describe("automated accessibility checks", () => {
       await checkAccessibility(page);
     });
   }
+
+  test("[ACC-2] the keyboard never loses its place when a control disappears", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5, 6, 7, 8, 9]));
+    const press = async (name: string | RegExp) => {
+      await page.getByRole("button", { name, exact: true }).first().focus();
+      await page.keyboard.press("Enter");
+    };
+    await page.goto("/");
+    await picker(page).setInputFiles(file("<exam/>"));
+    await press("Upload");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(uploadButton(page)).toBeFocused();
+    await press("Remove");
+    await expect(picker(page)).toBeFocused();
+
+    await page.goto("/review");
+    const passcode = page.getByLabel("Staff passcode");
+    await passcode.fill("wrong");
+    await press("Open review");
+    await expect(passcode).toBeFocused();
+    await expect(passcode).toHaveAccessibleDescription(/isn't right/);
+    await passcode.fill("vicumbria-demo");
+    await press("Open review");
+    await expect(page.getByLabel("Student number or surname")).toBeFocused();
+    await press("Lock");
+    await expect(passcode).toBeFocused();
+
+    await open(page, id);
+    await press("Switch to presentation mode");
+    await expect(page.getByRole("group", { name: "Presenting" })).toBeFocused();
+    await press("Exit");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("main").getByRole("button", { name: "Switch to presentation mode" })).toBeFocused();
+  });
+
+  test("[ACC-3] searching, file problems and a lost connection are all announced", async ({ page }) => {
+    const id = newId("say");
+    await send(scores(id, [5, 6, 7, 8, 9]));
+    const said = await listen(page);
+    await page.goto("/tests");
+    await page.getByLabel("Find a test").fill(id);
+    await expect.poll(said).toContainEqual(expect.stringMatching(/^1 of .* match\.$/));
+    await page.goto("/");
+    await picker(page).setInputFiles(file(""));
+    await expect.poll(said).toContain("This file is empty. Choose a different one.");
+    await open(page, id);
+    await page.route("**/api/**", (route) => route.abort());
+    await expect.poll(said).toContainEqual(expect.stringMatching(/^Connection lost\./));
+  });
+
+  test("[ACC-4] every page fits a 320-pixel screen, the same as zooming to 400%, without scrolling sideways", async ({ page }) => {
+    const id = newId();
+    await send(doc(paper({ test: id, obtained: 9, extra: answers(6, 10) })));
+    await page.setViewportSize({ width: 320, height: 640 });
+    const tooWide = () => page.evaluate(() =>
+      [document.documentElement, ...document.querySelectorAll("main *")]
+        .filter((e) => e.scrollWidth > e.clientWidth && /auto|scroll/.test(getComputedStyle(e).overflowX))
+        .length + Number(document.documentElement.scrollWidth > innerWidth));
+    for (const path of ["/", "/tests", "/tally-room", `/tests/${id}`, "/review"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await tooWide(), path).toBe(0);
+    }
+    await page.getByLabel("Staff passcode").fill("vicumbria-demo");
+    await page.getByRole("button", { name: "Open review" }).click();
+    await page.getByLabel("Test ID").fill(id);
+    await expect(page.getByText("Doesn't match")).toBeVisible();
+    expect(await tooWide(), "review results").toBe(0);
+  });
 });

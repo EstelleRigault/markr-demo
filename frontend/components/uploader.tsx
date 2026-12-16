@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clock, fileSize, plural, testPath, whole } from "@/lib/format";
-import { inspect, type Inspection } from "@/lib/inspect";
+import { findProblem, inspect, type Inspection, type Problem } from "@/lib/inspect";
 
 type Phase =
   | { name: "ready" }
   | { name: "sending"; progress: number }
   | { name: "checking" }
-  | { name: "finished"; reply: Reply; seconds: number; fileName: string; testIds: string[] };
+  | { name: "finished"; reply: Reply; problem: Problem | null; seconds: number; fileName: string; testIds: string[] };
 
 interface Entry {
   id: number;
@@ -73,6 +73,7 @@ const duration = (value: number) => (value < 0.1 ? "under 0.1 seconds" : `${valu
 
 export function Uploader() {
   const input = useRef<HTMLInputElement>(null);
+  const submit = useRef<HTMLButtonElement>(null);
   const sending = useRef(false); // stops a second submit before the button has had time to turn off
   const latestFile = useRef<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -85,6 +86,12 @@ export function Uploader() {
   const busy = phase.name === "sending" || phase.name === "checking";
   const empty = file !== null && file.size === 0;
   const reply = phase.name === "finished" ? phase.reply : null;
+
+  // The button turns off while a file uploads, which drops the keyboard's place on the page. Give it back.
+  useEffect(() => {
+    if (phase.name !== "finished" || document.activeElement !== document.body) return;
+    (submit.current?.disabled ? input : submit).current?.focus();
+  }, [phase.name]);
 
   function choose(files: FileList | null) {
     if (busy) return;
@@ -124,11 +131,14 @@ export function Uploader() {
       (progress) => setPhase({ name: "sending", progress }),
       () => setPhase({ name: "checking" }),
     );
+    const seconds = (performance.now() - started) / 1000;
+    const problem = reply.kind === "rejected" ? await findProblem(file, reply.message) : null;
     sending.current = false;
     setPhase({
       name: "finished",
       reply,
-      seconds: (performance.now() - started) / 1000,
+      problem,
+      seconds,
       fileName: file.name,
       testIds: look?.testIds ?? [],
     });
@@ -164,13 +174,11 @@ export function Uploader() {
             id="results-file"
             type="file"
             accept=".xml,text/xml,application/xml"
-            aria-describedby="results-hint"
+            aria-describedby="results-hint results-notes"
             disabled={busy}
             onChange={(event) => choose(event.target.files)}
           />
         </div>
-
-        {note && <p>{note}</p>}
 
         <div className="send-row">
           {file ? (
@@ -192,21 +200,25 @@ export function Uploader() {
             <span className="muted">{!reply && "Choose a file first"}</span>
           )}
           {file && (
-            <button type="button" className="quiet" onClick={() => { clear(); setPhase({ name: "ready" }); }} disabled={busy}>
+            <button type="button" className="quiet" onClick={() => { clear(); setPhase({ name: "ready" }); input.current?.focus(); }} disabled={busy}>
               Remove
             </button>
           )}
-          <button type="submit" className="send" disabled={!file || empty || busy}>
+          <button ref={submit} type="submit" className="send" disabled={!file || empty || busy}>
             {busy ? "Uploading…" : "Upload"}
           </button>
         </div>
-        {empty && <p>This file is empty. Choose a different one.</p>}
-        {look?.warning && <p>{look.warning}</p>}
+        {/* Always on the page, like the outcome below, so screen readers notice it fill. */}
+        <div id="results-notes" aria-live="polite" className="message-slot">
+          {note && <p>{note}</p>}
+          {empty && <p>This file is empty. Choose a different one.</p>}
+          {look?.warning && <p>{look.warning}</p>}
+        </div>
 
         {phase.name !== "ready" && <Progress phase={phase} />}
 
         {/* Success is a polite status, and is always on the page so screen readers notice it fill. */}
-        <div role="status" className="outcome-slot">
+        <div role="status" className="message-slot">
           {phase.name === "finished" && phase.reply.kind === "accepted" && (
             <p className="outcome">
               <strong>{describe(phase.reply)}</strong> in {duration(phase.seconds)}
@@ -236,6 +248,15 @@ export function Uploader() {
             <p>{describe(reply)}.</p>
             <p>{failures[reply.kind].advice}</p>
           </div>
+        )}
+        {/* Outside the alert, so a screen reader isn't interrupted by a line of XML. */}
+        {phase.name === "finished" && phase.problem && (
+          <figure className="problem">
+            <figcaption>
+              <strong>Line {whole(phase.problem.line)} of your file.</strong> We couldn't read past the marked character. The mistake is there or somewhere before it.
+            </figcaption>
+            <code>{phase.problem.before}<mark>{phase.problem.at}</mark>{phase.problem.after}</code>
+          </figure>
         )}
       </form>
 

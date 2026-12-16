@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-128 requirements: 109 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
+134 requirements: 115 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -93,6 +93,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | OPS-1 | Statistics are fast enough that the bars don't visibly stutter during live updates. | Passed | Test: a dashboard that's up to date gets a tiny reply<br>Test: warns about small groups, and about a lost connection<br>`./measure.sh`: 25 ms after new results with 200,000 students, and 1 ms otherwise. |
 | OPS-2 | Consider security. The brief raises it without details. *(Implied)* | Passed | Test: never expands XML entities, which attackers use to read files or use up memory<br>Test: refuses an oversized document, and still answers the sender's next request<br>Test: treats awkward IDs as plain text |
 | OPS-3 | Consider metrics. The brief raises them without details. *(Implied)* | Passed | Test: publishes metrics, including the summary check |
+| OPS-4 | Our addition: count page views and key clicks, with nothing that identifies a person or a test. | Passed | Test: usage counts only the names we know<br>Test: counts page views and clicks, and sends nothing about the test or the person |
 
 ## 2.9 Running it
 
@@ -165,9 +166,10 @@ Written by `./verify.sh`. Don't edit it by hand.
 | UPX-6 | Show a running timer. Screen readers don't hear it tick. | Passed | Test: a slow upload shows its stage and a silent timer, and can't be sent twice |
 | UPX-7 | Prevent the same upload being sent twice by accident. | Passed | Test: a slow upload shows its stage and a silent timer, and can't be sent twice |
 | UPX-8 | Success shows the records imported, time taken, links to the affected tests, and "Upload another file". | Passed | Test: a good file is reported politely |
-| UPX-9 | Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry. | Passed | Test: a bad file raises an alert and can be retried<br>Test: a file that's too big gets a clear reason, not a lost connection |
+| UPX-9 | Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry. | Passed | Test: a bad file raises an alert and can be retried<br>Test: broken XML shows the line and marks where reading stopped<br>Test: a file that's too big gets a clear reason, not a lost connection |
 | UPX-10 | If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again. | Passed | Test: a dropped connection is reported honestly |
 | UPX-11 | List the uploads made since the page was opened, with file name, time, result and record count. | Passed | Test: a good file is reported politely |
+| UPX-13 | If the XML can't be read, show that line of the file and mark where reading stopped. Screen readers hear the reason first, not the XML. | Passed | Test: broken XML shows the line and marks where reading stopped |
 | UPX-12 | The brief makes this the front page, so show how many results are in and lead people to the Tally Room. | Passed | Test: shows that results are coming in, and leads to the Tally Room |
 
 ## 2.15 Our addition: a fast, useful tests page
@@ -221,3 +223,12 @@ Written by `./verify.sh`. Don't edit it by hand.
 | TAL-5 | Presenter mode carries on between the Tally Room, the tests list and a test. Faint links in the bottom corner jump between them, including back to the last test opened (D43). | Passed | Test: presenter mode carries on between the Tally Room, the tests list and a test<br>Test: the menu icon presents the current page, or the Tally Room from a page that can't be presented |
 | TAL-6 | Screen readers hear one short, grouped sentence when results arrive, and nothing on first load. | Passed | Test: shows the totals and a row for each test, newest first |
 | TAL-7 | Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused. | Passed | Test: the full list comes in pages, in number order, without repeats or gaps<br>Test: the full list is paged, stays in order, and turns its own pages when presenting |
+
+## 2.19 Our addition: accessibility beyond the brief
+
+| ID | Requirement | Result | How it was checked |
+|---|---|---|---|
+| ACC-1 | Every page passes the automated checks in both themes, including AAA text contrast. While presenting, the faint controls reach AA. | Passed | Test: every page passes in the dark theme<br>Test: every page passes in the light theme |
+| ACC-2 | The keyboard never loses its place when a control it was on disappears. | Passed | Test: the keyboard never loses its place when a control disappears |
+| ACC-3 | Search results, file problems and a lost connection are announced, not just shown. | Passed | Test: searching, file problems and a lost connection are all announced |
+| ACC-4 | Every page works at 400% zoom without scrolling sideways. | Passed | Test: every page fits a 320-pixel screen, the same as zooming to 400%, without scrolling sideways |

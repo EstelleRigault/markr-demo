@@ -98,7 +98,7 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 
 ## Worth a look
 
-- **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. A busy stream is grouped, so it doesn't interrupt every two seconds.
+- **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. A busy stream is grouped, so it doesn't interrupt every two seconds. The target is WCAG 2.2 AA, and [docs/accessibility.md](docs/accessibility.md) shows how to check it in 15 minutes.
 - **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and the API leaves them out of the Tally Room and Compare.
 - **Honest failure.** If the connection drops, the last numbers stay up and are marked as out of date.
 
@@ -124,11 +124,21 @@ How it works:
 
 The main limit is that statistics are recounted after every import. With millions of students in one test, I'd keep a running count per score instead.
 
-## Security and monitoring
+## Security, metrics and what production would need
 
-**In place:** strict XML parsing that never expands entities, a 20 MB upload limit, parameterised queries, no student details in logs, containers that don't run as root, and a database that isn't reachable from outside. `GET /metrics` has Prometheus metrics, including how many summaries didn't add up, and `GET /healthz` is a health check.
+The brief says this will be "welded into critical production workflows". Here is what's real today, and what I'd change first. Nothing in the code pretends to do something it doesn't.
 
-**Needed before real student data goes near this:** SSL (the brief said to skip it), proof of identity for grading machines, individual staff accounts with a record of who looked at what, real secrets instead of the demo ones, and database backups.
+| | In this version | In production |
+|---|---|---|
+| **Sending results** | Anyone who can reach `/import` can use it, because the brief gives the machines no way to identify themselves. The parser is strict, never expands XML entities and stops at 20 MB | A key or certificate for each machine, a private network and rate limits. **This comes first**, as a fake result would go straight to the big screen |
+| **Encryption** | Plain HTTP, as the brief asks | HTTPS everywhere, and an encrypted database |
+| **Broken files** | Rejected whole, as the brief asks. If the XML can't be read, the upload page shows the line and marks where reading stopped | Suggest a repair on the upload page, for a person to compare and approve. It could fix the XML's punctuation, but never guess a missing mark. `/import` stays strict for the machines |
+| **Student details** | Names appear only on `/review`, behind one shared demo passcode. They're never in logs, and small groups are kept off the public screens | Staff accounts through the department's own sign-in, with a record of who looked at whom, and a date when scans are deleted |
+| **Passwords** | Demo ones in `docker-compose.yml`, so it starts with one command | A secrets manager, with a different password in each environment |
+| **Servers** | The database isn't reachable from outside, containers don't run as root, and queries are parameterised. Results survive a restart | Backups that are tested by restoring them, and more than one copy running |
+| **System metrics** | `GET /metrics` has Prometheus counts and timings: request speed, files rejected, and summaries that don't add up. `GET /healthz` is a health check | The same numbers in Grafana with alerts, such as "files rejected in the last five minutes". `/metrics` kept private |
+| **Product analytics** | Page views and key clicks are counted, and appear in `/metrics` as `markr_usage_total`. It records a name such as "explain", with no cookies, visitor IDs or test IDs. Counts restart with the API | PostHog, for journeys and trends. Only `track` in [`usage.tsx`](frontend/components/usage.tsx) would change |
+| **Errors** | The API logs each failure with its cause, and no student details. Errors in the browser aren't reported | Sentry on the website and the API, with student details removed before sending |
 
 ## Checking it
 
@@ -136,7 +146,7 @@ The main limit is that statistics are recounted after every import. With million
 ./verify.sh
 ```
 
-This starts a separate, throwaway copy, runs the tests and updates the requirements report. GitHub runs it too, on a clean Linux machine after every push. It needs Node 20 or later as well as Docker. The tests include accessibility checks in both themes, killing every container to prove results survive, and taking the database away to prove the app recovers.
+This starts a separate, throwaway copy, runs the tests and updates the requirements report. GitHub runs it too, on a clean Linux machine after every push. It needs Node 20 or later as well as Docker. The tests include accessibility checks in both themes, keyboard focus, 400% zoom, killing every container to prove results survive, and taking the database away to prove the app recovers.
 
 ## How AI was used
 

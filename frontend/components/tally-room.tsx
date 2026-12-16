@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { percent, plural, testPath, whole } from "@/lib/format";
 import { useReducedMotion, useRolling, useTally } from "@/lib/hooks";
 import { TALLY_ROWS, TALLY_SECONDS, type Tally, type TallyTest } from "@/lib/types";
+import { ConnectionNotice } from "./offline";
 import { PresenterBar, usePresenter } from "./presenter";
 import { SpreadBar } from "./spread-bar";
 
@@ -34,13 +35,13 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           <p>Exam results from across Vicumbria</p>
         </div>
         <div className="freshness" data-connected={connected}>
-          <span className="live-bug"><i aria-hidden="true" />{connected ? "Live" : "Reconnecting"}</span>
+          <span className="live-bug"><i key={results} aria-hidden="true" />{connected ? "Live" : "Reconnecting"}</span>
           <span className="muted">Updates every {TALLY_SECONDS} seconds</span>
         </div>
         <div className="dash-controls">
           <div className="switch" role="group" aria-label="Show">
-            <button type="button" aria-pressed={page === null} onClick={() => setPage(null)}>Newest</button>
-            <button type="button" aria-pressed={page !== null} onClick={() => setPage(page ?? 1)}>All tests</button>
+            <button type="button" data-track="newest" aria-pressed={page === null} onClick={() => setPage(null)}>Newest</button>
+            <button type="button" data-track="all-tests" aria-pressed={page !== null} onClick={() => setPage(page ?? 1)}>All tests</button>
           </div>
         </div>
       </div>
@@ -95,6 +96,7 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           </div>
         )}
       </div>
+      <ConnectionNotice connected={connected} />
       <PresenterBar page="tally" plays={page !== null} />
     </div>
   );

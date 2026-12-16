@@ -7,7 +7,7 @@
 .review-tools > button { margin-left: auto; }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; padding-block: 0.5rem; cursor: pointer; }
 .check input { width: 1.125rem; height: 1.125rem; accent-color: var(--fill); }
-.check input[role="switch"] { appearance: none; width: 2.25rem; height: 1.25rem; margin: 0; border-radius: 1rem; background: transparent; box-shadow: inset 0 0 0 1.5px var(--ring); position: relative; cursor: pointer; transition: background 0.2s; }
+.check input[role="switch"] { appearance: none; width: 2.25rem; height: 1.25rem; margin: 0; border-radius: 1rem; background: transparent; box-shadow: inset 0 0 0 1.5px var(--edge); position: relative; cursor: pointer; transition: background 0.2s; }
 .check input[role="switch"]::before { content: ""; position: absolute; left: 0.25rem; top: 0.25rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--ink); transition: transform 0.2s var(--ease); }
 .check input[role="switch"]:checked { background: var(--fill); }
 .check input[role="switch"]:checked::before { transform: translateX(1rem); background: var(--on-fill); }
@@ -37,7 +37,13 @@
 @media (max-width: 1000px) {
   .review-labels { display: none; }
   .review-list > li { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-  .review-scroll { overflow-x: auto; }
-  .review-list table { min-width: 44rem; }
   .review-list thead th { padding-bottom: 0.25rem; font-size: 0.9375rem; line-height: 1.5; }
+}
+/* Too narrow for columns: each scan becomes a short list, with the column name beside each value */
+@media (max-width: 760px) {
+  .review-list table, .review-list tbody { display: block; }
+  .review-list tr { display: grid; gap: 0.125rem; padding-block: 0.5rem; }
+  .review-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .review-list td { padding: 0; }
+  .review-list td::before { content: attr(data-label) ": "; color: var(--muted); }
 }

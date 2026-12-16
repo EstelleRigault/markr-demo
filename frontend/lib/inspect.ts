@@ -40,3 +40,29 @@ export async function inspect(file: File): Promise<Inspection> {
         : null,
   };
 }
+
+/** The line where the API stopped reading, split around the exact character. */
+export interface Problem {
+  line: number;
+  before: string;
+  at: string;
+  after: string;
+}
+
+/** Finds the place a rejection such as "Invalid XML format (line 6, column 46)" points to, if it names one. */
+export async function findProblem(file: File, message: string): Promise<Problem | null> {
+  const [, line, column] = (/\(line (\d+), column (\d+)\)$/.exec(message) ?? []).map(Number);
+  if (!line || !column) return null;
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    // The API ignores blank space at the start too, so the line numbers match.
+    const characters = [...(text.trimStart().split(/\r\n|\r|\n/)[line - 1] ?? "")];
+    const at = characters[column - 1];
+    if (!at) return null;
+    // A whole file can be on one line, so only show what's nearby.
+    const before = characters.slice(Math.max(0, column - 81), column - 1).join("").trimStart();
+    return { line, before, at, after: characters.slice(column, column + 40).join("") };
+  } catch {
+    return null; // The message still says where to look.
+  }
+}

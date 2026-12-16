@@ -56,6 +56,7 @@ function PresentButton() {
     <button
       type="button"
       className="quiet icon-button present-icon"
+      data-track="present"
       aria-label="Switch to presentation mode"
       title="Switch to presentation mode"
       onClick={() => {

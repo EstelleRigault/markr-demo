@@ -216,6 +216,14 @@ test("[OPS-3] [CHK-6] publishes metrics, including the summary check", async () 
   expect((await get("/healthz")).body).toEqual({ status: "ok" });
 });
 
+test("[OPS-4] usage counts only the names we know", async () => {
+  const count = async (body: unknown) =>
+    (await fetch(`${API}/usage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).status;
+  expect(await count({ event: "clicked", name: "made-up" })).toBe(204);
+  expect(await count(null)).toBe(204);
+  expect(await (await fetch(`${API}/metrics`)).text()).not.toContain("made-up");
+});
+
 test("[REV-1] student details need the passcode, even when calling the API directly", async () => {
   const search = (headers: Record<string, string>) => get("/scans/search", { method: "POST", headers });
   expect((await search({})).status).toBe(401);

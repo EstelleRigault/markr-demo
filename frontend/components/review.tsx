@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { plural } from "@/lib/format";
 
 interface Scan {
@@ -54,27 +54,33 @@ export function Review({ start }: { start: Filters }) {
   // Kept for this tab only, and forgotten when it closes.
   const [passcode, setPasscode] = useState<string | null>(null);
   useEffect(() => setPasscode(sessionStorage.getItem(KEY)), []);
+  // Signing in or out replaces what's on the page, so the keyboard moves to the first field of what's new.
+  const [moveFocus, setMoveFocus] = useState(false);
   const signOut = useCallback(() => {
     sessionStorage.removeItem(KEY);
+    setMoveFocus(true);
     setPasscode(null);
   }, []);
 
   if (!passcode) {
     return (
       <SignIn
+        autoFocus={moveFocus}
         onSignIn={(value) => {
           sessionStorage.setItem(KEY, value);
+          setMoveFocus(true);
           setPasscode(value);
         }}
       />
     );
   }
   return (
-    <Search start={start} passcode={passcode} onSignOut={signOut} />
+    <Search autoFocus={moveFocus} start={start} passcode={passcode} onSignOut={signOut} />
   );
 }
 
-function SignIn({ onSignIn }: { onSignIn: (passcode: string) => void }) {
+function SignIn({ autoFocus, onSignIn }: { autoFocus: boolean; onSignIn: (passcode: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -89,21 +95,38 @@ function SignIn({ onSignIn }: { onSignIn: (passcode: string) => void }) {
           setProblem("");
           const result = await searchScans(passcode, { query: "", test_id: "", needs_checking: true });
           setBusy(false);
-          if (result === "denied") setProblem("That passcode isn't right. Check it and try again.");
-          else if (result === "offline") setProblem("The results service isn't answering. Try again in a moment.");
-          else onSignIn(passcode);
+          if (result !== "denied" && result !== "offline") return onSignIn(passcode);
+          setProblem(result === "denied"
+            ? "That passcode isn't right. Check it and try again."
+            : "The results service isn't answering. Try again in a moment.");
+          input.current?.focus();
         }}
       >
         <label htmlFor="passcode">Staff passcode</label>
-        <input id="passcode" name="passcode" type="password" autoComplete="current-password" required />
+        <input
+          ref={input}
+          id="passcode"
+          name="passcode"
+          type="password"
+          autoComplete="current-password"
+          required
+          autoFocus={autoFocus}
+          aria-invalid={problem !== ""}
+          aria-describedby={problem ? "passcode-problem" : undefined}
+        />
         <button type="submit" disabled={busy}>{busy ? "Checking…" : "Open review"}</button>
-        {problem && <p role="alert" className="outcome bad">{problem}</p>}
+        {problem && <p role="alert" id="passcode-problem" className="outcome bad">{problem}</p>}
       </form>
     </>
   );
 }
 
-function Search({ start, passcode, onSignOut }: { start: Filters; passcode: string; onSignOut: () => void }) {
+function Search({ autoFocus, start, passcode, onSignOut }: {
+  autoFocus: boolean;
+  start: Filters;
+  passcode: string;
+  onSignOut: () => void;
+}) {
   const [filters, setFilters] = useState(start);
   const [found, setFound] = useState<Found | null>(null);
   const [offline, setOffline] = useState(false);
@@ -132,7 +155,7 @@ function Search({ start, passcode, onSignOut }: { start: Filters; passcode: stri
       <div className="review-tools">
         <div>
           <label htmlFor="who">Student number or surname</label>
-          <input id="who" type="search" autoComplete="off" value={filters.query} onChange={(e) => change({ query: e.target.value })} />
+          <input id="who" type="search" autoFocus={autoFocus} autoComplete="off" value={filters.query} onChange={(e) => change({ query: e.target.value })} />
         </div>
         <div>
           <label htmlFor="which">Test ID</label>
@@ -170,14 +193,15 @@ function Search({ start, passcode, onSignOut }: { start: Filters; passcode: stri
 
 /** Every scan for one student in one test, side by side. */
 function StudentCard({ student, names }: { student: Student; names: boolean }) {
+  const heading = useId();
   return (
     <li>
       <div>
-        <h2>Student {student.student_number}</h2>
+        <h2 id={heading}>Student {student.student_number}</h2>
         <p className="muted">Test {student.test_id}</p>
       </div>
-      <div className="review-scroll">
-        <table>
+      <div>
+        <table aria-labelledby={heading}>
           <thead>
             <tr>
               <th scope="col">Scanned</th>
@@ -190,22 +214,22 @@ function StudentCard({ student, names }: { student: Student; names: boolean }) {
           <tbody>
             {student.scans.map((scan, i) => (
               <tr key={i}>
-                <td>{when(scan.scanned_on)}</td>
-                <td>
+                <td data-label="Scanned">{when(scan.scanned_on)}</td>
+                <td data-label="Name">
                   {names
                     ? [scan.first_name, scan.last_name].filter(Boolean).join(" ") || "Not given"
                     : <span className="muted">Hidden</span>}
                 </td>
-                <td>
+                <td data-label="Summary marks">
                   <i className="bubble" data-filled={scan.counted || undefined} aria-hidden="true" />
                   {scan.counted ? <strong>{outOf(scan.obtained, scan.available)}</strong> : outOf(scan.obtained, scan.available)}
                 </td>
-                <td>
+                <td data-label="Answers add up to">
                   {scan.check_status === "unchecked"
                     ? <span className="muted">Can&apos;t be checked</span>
                     : <span data-differs={scan.check_status === "differs" || undefined}>{outOf(scan.tallied_obtained, scan.tallied_available)}</span>}
                 </td>
-                <td>
+                <td data-label="Result">
                   {scan.counted
                     ? "Used for the score"
                     : <span className="muted">Not used, {scan.obtained < student.kept_obtained ? "lower" : "same"} mark</span>}
