@@ -182,12 +182,17 @@ test("[CHK-1] [CHK-2] [CHK-3] [CHK-4] flags summary marks that don't add up, wit
   expect(await aggregate(id)).toMatchObject({ max: 90, count: 4 });
 });
 
-test("[UPX-12] results for a group small enough to identify someone stay off the overview", async () => {
+test("[TAL-1] [TAL-4] the tally counts everything, but lists no group small enough to identify someone", async () => {
   const id = newId("few");
+  const tally = async () => (await get("/tally?limit=50")).body;
+  const before = await tally();
   await send(scores(id, [5, 6, 7, 8]));
-  expect((await get(`/tests/overview?id=${id}`)).body.tests).toEqual([]);
+  const small = await tally();
+  expect(small.results).toBeGreaterThanOrEqual(before.results + 4);
+  expect(small.last_minute).toBeGreaterThanOrEqual(4);
+  expect(small.latest.map((t: any) => t.test_id)).not.toContain(id);
   await send(scores(id, [5, 6, 7, 8, 9]));
-  expect((await get(`/tests/overview?id=${id}`)).body.tests).toMatchObject([{ test_id: id, aggregate: { count: 5 } }]);
+  expect((await tally()).latest).toContainEqual(expect.objectContaining({ test_id: id, last_minute: 5, aggregate: expect.objectContaining({ count: 5, mean: 70 }) }));
 });
 
 test("[OPS-3] [CHK-6] publishes metrics, including the summary check", async () => {

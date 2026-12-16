@@ -47,3 +47,22 @@ export interface Activity {
 export interface LiveTest extends Snapshot {
   activity: Activity[];
 }
+
+export interface TallyTest extends Snapshot {
+  /** New results in the last minute. */
+  last_minute: number;
+}
+
+/** Every test together, and the ones with the newest results. */
+export interface Tally {
+  results: number;
+  tests: number;
+  last_minute: number;
+  latest: TallyTest[];
+}
+
+/** How often the Tally Room updates. Arrivals are grouped, so people have time to read the board. */
+export const TALLY_SECONDS = 10;
+
+/** How many tests the Tally Room's board shows. */
+export const TALLY_ROWS = 8;

@@ -123,16 +123,23 @@ export class Store {
     return rows[0] ? this.snapshotAt(testId, rows[0].version) : null;
   }
 
-  /** Results for one test, or for the most recently updated ones, leaving out small groups. */
-  async overview(testId: string | null, limit: number): Promise<Snapshot[]> {
-    const { rows } = await this.pool.query<{ test_id: string; version: string }>(
-      `SELECT test_id, version FROM tests
-       WHERE student_count >= $1 AND ($2::text IS NULL OR test_id = $2)
-       ORDER BY updated_at DESC, test_id LIMIT $3`,
-      [SMALL_GROUP, testId, limit],
+  /** The whole exam season: overall totals, then the most recently updated tests without any small groups. */
+  async tally(limit: number) {
+    const newResults = "SELECT COALESCE(sum(new_students), 0)::int FROM activity WHERE at > now() - interval '1 minute'";
+    const totals = await this.pool.query<{ tests: number; results: number; last_minute: number }>(
+      `SELECT count(*)::int AS tests, COALESCE(sum(student_count), 0)::int AS results, (${newResults}) AS last_minute
+       FROM tests`,
     );
-    const snapshots = await Promise.all(rows.map((row) => this.snapshotAt(row.test_id, row.version)));
-    return snapshots.filter((snapshot) => snapshot !== null);
+    const { rows } = await this.pool.query<{ test_id: string; version: string; last_minute: number }>(
+      `SELECT test_id, version, (${newResults} AND activity.test_id = tests.test_id) AS last_minute
+       FROM tests WHERE student_count >= $1
+       ORDER BY updated_at DESC, test_id LIMIT $2`,
+      [SMALL_GROUP, limit],
+    );
+    const latest = await Promise.all(
+      rows.map(async ({ test_id, version, last_minute }) => ({ ...(await this.snapshotAt(test_id, version))!, last_minute })),
+    );
+    return { ...totals.rows[0]!, latest };
   }
 
   private async snapshotAt(testId: string, version: string): Promise<Snapshot | null> {

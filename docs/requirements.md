@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-123 requirements: 104 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
+127 requirements: 108 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -147,7 +147,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | REV-1 | Ask for a staff passcode before showing anything. The API checks it too, so calling port 4567 directly doesn't get around it. | Passed | Test: student details need the passcode, even when calling the API directly<br>Test: staff can follow up a scan, with names hidden until asked for |
 | REV-2 | Search by student number or surname, and filter by test or by scans that need checking. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-3 | Show every scan: names, student number, test, scan time, summary marks and tallied marks. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
-| REV-4 | Show scans for the same student number together, so different names stand out, and mark where the kept marks came from. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
+| REV-4 | Show scans for the same student number together, so different names stand out. Say which mark was used for the score and why, including when the answers don't match the summary. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-5 | Read only. Fixing a result is outside this build. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-6 | Keep the menu the same on every page, including Review. Presenter mode hides it, and student details stay out of logs. | Passed | Test: the menu is the same on every page, and leaves the big screen in presenter mode<br>Test: logs mention differences but never student details |
 | REV-7 | A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
@@ -168,15 +168,13 @@ Written by `./verify.sh`. Don't edit it by hand.
 | UPX-9 | Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry. | Passed | Test: a bad file raises an alert and can be retried<br>Test: a file that's too big gets a clear reason, not a lost connection |
 | UPX-10 | If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again. | Passed | Test: a dropped connection is reported honestly |
 | UPX-11 | List the uploads made since the page was opened, with file name, time, result and record count. | Passed | Test: a good file is reported politely |
-| UPX-12 | The brief makes this the front page, so show the newest live results here with links to their dashboards. Leave out groups under five. | Passed | Test: results for a group small enough to identify someone stay off the overview<br>Test: shows the newest live results, but not for groups small enough to identify someone |
+| UPX-12 | The brief makes this the front page, so show how many results are in and lead people to the Tally Room. | Passed | Test: shows that results are coming in, and leads to the Tally Room |
 
 ## 2.15 Our addition: a fast, useful tests page
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
 | LSX-1 | Show the list first, with everything else loading afterwards. Nothing extra may delay it. | Passed | Test: the list comes with the page and doesn't wait for anything else |
-| LSX-2 | Toggle between a simple, fast list and a detailed view, and remember the choice. | Passed | Test: the detailed view loads results as they're seen, and is remembered |
-| LSX-3 | The detailed view adds a small histogram and key results for each test, loaded only as tests come into view. | Passed | Test: the detailed view loads results as they're seen, and is remembered |
 | LSX-4 | Stay fast with thousands of tests. Measure it, and put the result in the README. | Checked by hand | `./measure.sh`: first rows in 70 ms and all 5,001 tests listed in 0.3 seconds. |
 | LSX-5 | Find a test quickly by typing part of its ID. | Passed | Test: lists tests, finds one and links to it |
 
@@ -211,3 +209,14 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ROB-8 | Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks. | Passed | Test: accepts harmless variations in how a document is sent |
 | ROB-9 | The README covers likely problems, such as a port in use, and how to reset. | Checked by hand | In the README. |
 | ROB-10 | GitHub runs every check on a clean Linux machine after each push. | Checked by hand | The Verify workflow in `.github/workflows/verify.yml`. |
+
+## 2.18 Our addition: the Tally Room
+
+| ID | Requirement | Result | How it was checked |
+|---|---|---|---|
+| TAL-1 | Show the results in so far, how many arrived in the last minute, and the number of tests. | Passed | Test: the Tally Room explains that it's empty<br>Test: the tally counts everything, but lists no group small enough to identify someone<br>Test: shows the totals and a row for each test, newest first |
+| TAL-2 | A row for each of the most recently updated tests, newest first, with students, new results, spread and average. Each row opens that test. | Passed | Test: shows the totals and a row for each test, newest first<br>Test: presenter mode carries on into a test, and back again |
+| TAL-3 | Update every 10 seconds, with arrivals grouped together, so there's time to read the board. Rows with new results light up and slide to the top. The order holds still while someone is choosing a row, or when they ask it to. The numbers keep updating. | Passed | Test: rows hold still while someone is choosing, but their numbers keep updating |
+| TAL-4 | The API leaves groups under five out of the rows. They still count in the totals. | Passed | Test: the tally counts everything, but lists no group small enough to identify someone |
+| TAL-5 | Presenter mode, which carries on when opening a test and coming back. | Passed | Test: presenter mode carries on into a test, and back again |
+| TAL-6 | Screen readers hear one short, grouped sentence when results arrive, and nothing on first load. | Passed | Test: shows the totals and a row for each test, newest first |

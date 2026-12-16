@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 import { MarkrLogo, VicumbrianCrest } from "./brand";
 
 const links = [
-  { href: "/", label: "Upload" },
+  { href: "/tally-room", label: "Tally Room" },
   { href: "/tests", label: "Tests" },
+  { href: "/", label: "Upload" },
   { href: "/review", label: "Review" },
 ];
 
@@ -16,10 +17,10 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="lockup">
-        <span className="lockup-markr">
+        <Link className="lockup-markr" href="/tally-room">
           <MarkrLogo />
           Markr
-        </span>
+        </Link>
         <span className="lockup-client">
           <VicumbrianCrest />
           <span>

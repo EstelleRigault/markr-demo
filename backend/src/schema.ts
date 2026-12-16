@@ -62,4 +62,5 @@ CREATE TABLE IF NOT EXISTS activity (
   mean          double precision NOT NULL,
   PRIMARY KEY (test_id, import_id)
 );
+CREATE INDEX IF NOT EXISTS activity_by_time ON activity (at);
 `;

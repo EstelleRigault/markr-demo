@@ -102,18 +102,11 @@ test.describe("upload page", () => {
     await expect(page.getByRole("alert")).toContainText("The document is larger than 20 MB");
   });
 
-  test("[UPX-12] shows the newest live results, but not for groups small enough to identify someone", async ({ page }) => {
-    const [id, tiny] = [newId("front"), newId("tiny")];
+  test("[UPX-12] shows that results are coming in, and leads to the Tally Room", async ({ page }) => {
+    await send(scores(newId(), [5]));
     await page.goto("/");
-    const panel = page.getByRole("region", { name: /newest results/i });
-    await expect(async () => {
-      // Other tests are importing at the same time, so send until ours is among the newest.
-      await send(scores(id, [5, 6, 7, 8, 9, Math.floor(Math.random() * 10)], 10 + Math.ceil(Math.random() * 1000)));
-      await send(scores(tiny, [5], 10 + Math.ceil(Math.random() * 1000)));
-      await page.reload();
-      await expect(panel.getByRole("link", { name: id })).toBeVisible({ timeout: 500 });
-    }).toPass();
-    await expect(panel).not.toContainText(tiny);
+    await page.getByRole("region", { name: /results? in$/ }).getByRole("link", { name: "Open the Tally Room" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Tally Room" })).toBeVisible();
   });
 
   test("[UPX-10] a dropped connection is reported honestly", async ({ page }) => {
@@ -146,17 +139,6 @@ test.describe("tests page", () => {
     await page.route("**/api/**", (route) => route.abort());
     await page.goto("/tests");
     await expect(page.getByRole("link", { name: id })).toBeVisible();
-  });
-
-  test("[LSX-2] [LSX-3] the detailed view loads results as they're seen, and is remembered", async ({ page }) => {
-    const id = newId("detail");
-    await send(scores(id, [5, 5, 6, 7, 8, 9]));
-    await page.goto("/tests");
-    await page.getByRole("button", { name: "Detailed" }).click();
-    await page.getByLabel("Find a test").fill(id);
-    await expect(page.getByRole("listitem").filter({ hasText: id })).toContainText("66.7% average");
-    await page.reload();
-    await expect(page.getByRole("button", { name: "Detailed" })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("[CHK-7] [CHK-8] shows merged scans and scans to check, but presenter mode doesn't", async ({ page }) => {
@@ -347,6 +329,76 @@ test.describe("test page", () => {
   });
 });
 
+test.describe("Tally Room", () => {
+  const row = (test_id: string, version: string, mean: number) => ({
+    test_id, version, marks_available: 10, last_minute: 3, scans: { scans: 5, merged: 0, differs: 0 }, histogram: { bins: [], total: 5 },
+    aggregate: { mean, stddev: 10, min: 10, max: 90, p25: 40, p50: 50, p75: 60, count: 5 },
+  });
+  const board = (page: Page) => page.getByRole("region", { name: "Newest results first" });
+
+  /** The board updates every ten seconds, and straight away when someone comes back to the tab. */
+  const refresh = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  /** Serves made-up totals, so other tests importing at the same time don't change the board. */
+  async function serve(page: Page) {
+    const now = { results: 10, tests: 2, last_minute: 6, latest: [row("alpha", "1", 50), row("beta", "1", 60)] };
+    await page.route("**/api/tally*", (route) => route.fulfill({ json: now }));
+    await page.goto("/tally-room", { waitUntil: "networkidle" });
+    await refresh(page);
+    await expect(board(page).getByRole("link", { name: "Test alpha" })).toBeVisible();
+    return now;
+  }
+
+  test("[TAL-1] [TAL-2] [TAL-6] shows the totals and a row for each test, newest first", async ({ page }) => {
+    await send(scores(newId(), [5, 5, 5, 5, 5]));
+    const said = await listen(page);
+    const now = await serve(page);
+    await expect(page.getByRole("definition")).toHaveText(["10", "6", "2"]);
+    await expect(board(page).getByRole("listitem").first()).toContainText("Test alpha5 students+3 in the last minuteAverage 50%");
+    now.results = 400_010;
+    now.latest = [row("beta", "2", 62), row("alpha", "1", 50)];
+    await refresh(page);
+    await expect(board(page).getByRole("listitem").first()).toContainText("62%");
+    await expect(page.getByRole("status")).toContainText("400,010 in so far.");
+    expect((await said()).length).toBeLessThanOrEqual(2);
+  });
+
+  test("[TAL-3] rows hold still while someone is choosing, but their numbers keep updating", async ({ page }) => {
+    await send(scores(newId(), [5, 5, 5, 5, 5]));
+    const now = await serve(page);
+    const links = board(page).getByRole("listitem").getByRole("link");
+    await links.first().hover();
+    now.latest = [row("beta", "2", 62), row("alpha", "1", 50)];
+    await refresh(page);
+    await expect(board(page)).toContainText("62%");
+    await expect(links).toHaveText(["Test alpha", "Test beta"]);
+    await page.mouse.move(0, 0);
+    await expect(links).toHaveText(["Test beta", "Test alpha"]);
+    await page.getByRole("button", { name: "Hold order" }).click();
+    now.latest = [row("alpha", "2", 51), row("beta", "2", 62)];
+    await refresh(page);
+    await expect(board(page)).toContainText("51%");
+    await expect(links).toHaveText(["Test beta", "Test alpha"]);
+  });
+
+  test("[TAL-2] [TAL-5] presenter mode carries on into a test, and back again", async ({ page }) => {
+    const id = newId("stage");
+    await send(scores(id, [5, 6, 7, 8, 9]));
+    await page.route("**/api/tally*", (route) => route.fulfill({ json: { results: 5, tests: 1, last_minute: 0, latest: [row(id, "1", 70)] } }));
+    await page.goto("/tally-room", { waitUntil: "networkidle" });
+    await refresh(page);
+    await page.getByRole("button", { name: "Present" }).click();
+    await board(page).getByRole("link", { name: id }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(id);
+    await expect(page.locator("html")).toHaveAttribute("data-presenting");
+    await page.getByRole("link", { name: "Tally Room" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Tally Room" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-presenting");
+    await page.getByRole("button", { name: "Exit" }).click();
+    await expect(page.getByRole("navigation")).toBeVisible();
+  });
+});
+
 test.describe("review page", () => {
   test("[REV-1] [REV-2] [REV-3] [REV-4] [REV-5] [REV-7] staff can follow up a scan, with names hidden until asked for", async ({ page }) => {
     const id = newId("rev");
@@ -364,9 +416,11 @@ test.describe("review page", () => {
     await page.getByLabel("Student number or surname").fill("quill");
     const card = page.getByRole("listitem").filter({ hasText: "Student 77001" });
     await expect(card.getByRole("row")).toHaveCount(3);
-    await expect(card).toContainText("counted as 9 out of 10");
+    await expect(card).toContainText("Score used 9 out of 10");
+    await expect(card).toContainText("The summary says 9 out of 10, but the answers add up to 6 out of 10. We used the summary.");
     await expect(card).toContainText("Names differ");
-    await expect(card.getByRole("row").filter({ hasText: "Counted" })).toContainText("6 out of 10");
+    await expect(card.getByRole("row").filter({ hasText: "Used for the score" })).toContainText("6 out of 10");
+    await expect(card.getByRole("row").filter({ hasText: "Not used, lower mark" })).toContainText("4 out of 10");
     await expect(page.locator("body")).not.toContainText("Quillfeather");
     await page.getByLabel("Show names").check();
     await expect(card).toContainText("Amy Quillfeather");
@@ -398,9 +452,9 @@ test.describe("review page", () => {
   test("[REV-6] the menu is the same on every page, and leaves the big screen in presenter mode", async ({ page }) => {
     const id = newId();
     await send(doc(paper({ test: id, obtained: 9, extra: answers(6, 10) })));
-    for (const path of ["/", "/tests", `/tests/${id}`, "/review"]) {
+    for (const path of ["/tally-room", "/tests", "/", `/tests/${id}`, "/review"]) {
       await page.goto(path);
-      await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Upload", "Tests", "Review"]);
+      await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Tally Room", "Tests", "Upload", "Review"]);
     }
     await open(page, id);
     await page.getByRole("button", { name: "Present" }).click();
@@ -423,7 +477,8 @@ test.describe("automated accessibility checks", () => {
       await page.goto("/tests");
       await page.getByLabel("Find a test").fill(id);
       await checkAccessibility(page);
-      await page.getByRole("button", { name: "Detailed" }).click();
+      await page.goto("/tally-room");
+      await expect(page.getByRole("region", { name: "Newest results first" })).toBeVisible();
       await checkAccessibility(page);
       await open(page, id);
       for (const view of ["Live", "Latest", "Explain", "Compare"]) {

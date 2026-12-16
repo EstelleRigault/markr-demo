@@ -108,10 +108,9 @@ export function buildApp(store: Store) {
     return { ...snapshot, activity: await store.activity(snapshot.test_id) };
   });
 
-  /** Results for one test (?id=) or the most recently updated ones (?limit=). Small groups are left out. */
-  app.get<{ Querystring: { id?: string; limit?: string } }>("/tests/overview", async (request) => {
-    const limit = Math.min(Math.max(Number(request.query.limit) || 10, 1), 50);
-    return { tests: await store.overview(request.query.id ?? null, limit) };
+  /** Overall totals and the most recently updated tests, for the Tally Room. */
+  app.get<{ Querystring: { limit?: string } }>("/tally", async (request) => {
+    return store.tally(Math.min(Math.max(Number(request.query.limit) || 10, 1), 50));
   });
 
   app.get("/scans/summary", async () => ({ tests: await store.scanTotals() }));

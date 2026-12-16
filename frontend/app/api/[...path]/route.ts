@@ -6,7 +6,7 @@ function pass(request: Request): Promise<Response> | Response {
   // Use the address as it was sent, so test IDs with unusual characters survive.
   const { pathname, search } = new URL(request.url);
   const path = pathname.slice("/api".length);
-  if (!/^\/(tests|results|scans)(\/|$)/.test(path)) return Response.json({ error: "Not found" }, { status: 404 });
+  if (!/^\/(tests|results|scans|tally)(\/|$)/.test(path)) return Response.json({ error: "Not found" }, { status: 404 });
   return forward(request, path + search);
 }
 

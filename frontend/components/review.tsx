@@ -129,7 +129,7 @@ function Search({ start, passcode, onSignOut }: { start: Filters; passcode: stri
 
   return (
     <>
-      <p className="lede">Every scan as it arrived. The highest mark for each student is the one that counts.</p>
+      <p className="lede">The score always comes from the summary marks, using the highest if a student was scanned more than once. Adding up the answers is only a check, and never changes a score.</p>
       <div className="review-tools">
         <div>
           <label htmlFor="who">Student number or surname</label>
@@ -168,12 +168,15 @@ function StudentCard({ student, names }: { student: Student; names: boolean }) {
   return (
     <li className="panel">
       <div className="review-head">
-        <h2>Student {student.student_number}</h2>
-        <p>
-          Test {student.test_id}, counted as <strong>{student.kept_obtained} out of {student.kept_available}</strong>
-        </p>
-        {student.names_differ && <b className="to-check">Names differ</b>}
+        <div>
+          <h2>Student {student.student_number}</h2>
+          <p className="muted">Test {student.test_id}</p>
+        </div>
+        <p>Score used <strong className="score-used">{outOf(student.kept_obtained, student.kept_available)}</strong></p>
       </div>
+      {problems(student).map(({ title, detail }) => (
+        <p key={title} className="review-problem"><strong>{title}.</strong> {detail}</p>
+      ))}
       <div className="review-scroll">
         <table>
           <thead>
@@ -194,14 +197,17 @@ function StudentCard({ student, names }: { student: Student; names: boolean }) {
                     ? [scan.first_name, scan.last_name].filter(Boolean).join(" ") || "Not given"
                     : <span className="muted">Hidden</span>}
                 </td>
-                <td>{scan.obtained} out of {scan.available}</td>
+                <td>{scan.counted ? <strong className="score-used">{outOf(scan.obtained, scan.available)}</strong> : outOf(scan.obtained, scan.available)}</td>
                 <td>
-                  {scan.tallied_obtained === null
-                    ? <span className="muted">Not checked</span>
-                    : `${scan.tallied_obtained} out of ${scan.tallied_available}`}
-                  {scan.check_status === "differs" && <b className="to-check">Doesn&apos;t match</b>}
+                  {scan.check_status === "unchecked"
+                    ? <span className="muted">Can&apos;t be checked</span>
+                    : <span data-differs={scan.check_status === "differs" || undefined}>{outOf(scan.tallied_obtained, scan.tallied_available)}</span>}
                 </td>
-                <td>{scan.counted ? <strong>Counted</strong> : <span className="muted">Not used</span>}</td>
+                <td>
+                  {scan.counted
+                    ? "Used for the score"
+                    : <span className="muted">Not used, {scan.obtained < student.kept_obtained ? "lower" : "same"} mark</span>}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -209,6 +215,24 @@ function StudentCard({ student, names }: { student: Student; names: boolean }) {
       </div>
     </li>
   );
+}
+
+const outOf = (obtained: number | null, available: number | null) => `${obtained} out of ${available}`;
+
+/** What staff should look into, and what we did about it in the meantime. */
+function problems({ scans, names_differ }: Student): { title: string; detail: string }[] {
+  const found = [];
+  const used = scans.find((scan) => scan.counted);
+  if (used?.check_status === "differs") {
+    found.push({
+      title: "Doesn't match",
+      detail: `The summary says ${outOf(used.obtained, used.available)}, but the answers add up to ${outOf(used.tallied_obtained, used.tallied_available)}. We used the summary.`,
+    });
+  } else if (scans.some((scan) => scan.check_status === "differs")) {
+    found.push({ title: "Doesn't match", detail: "The answers don't add up to the summary on a scan below, but the score came from a different scan." });
+  }
+  if (names_differ) found.push({ title: "Names differ", detail: "Check that these scans belong to the same student." });
+  return found;
 }
 
 function summary({ students, more }: Found): string {

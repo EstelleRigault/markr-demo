@@ -24,7 +24,7 @@ test("[ROB-6] pages load nothing from other websites", async ({ page }) => {
   await send(scores(id, [5, 6]));
   const hosts = new Set<string>();
   page.on("request", (request) => hosts.add(new URL(request.url()).host));
-  for (const path of ["/", "/tests", `/tests/${id}`, "/review"]) await page.goto(path, { waitUntil: "networkidle" }).catch(() => undefined);
+  for (const path of ["/", "/tally-room", "/tests", `/tests/${id}`, "/review"]) await page.goto(path, { waitUntil: "networkidle" }).catch(() => undefined);
   expect(hosts.size).toBe(1);
 });
 

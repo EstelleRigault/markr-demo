@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Snapshot } from "./types";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { TALLY_SECONDS, type Tally } from "./types";
 
 const ROLL_MS = 900;
 
@@ -50,14 +50,49 @@ export function usePolling(task: (signal: AbortSignal) => Promise<void>, everyMs
   }, [everyMs, startNow]);
 }
 
-/** The most recently updated tests. The API leaves out groups small enough to identify someone. */
-export function useRecentTests(limit: number, initial: Snapshot[] | null = null): Snapshot[] | null {
-  const [tests, setTests] = useState(initial);
+/** Overall totals and the newest results. The API leaves out groups small enough to identify someone. */
+export function useTally(limit: number, initial: Tally | null = null) {
+  const [tally, setTally] = useState(initial);
+  const [connected, setConnected] = useState(true);
   usePolling(async (signal) => {
-    const response = await fetch(`/api/tests/overview?limit=${limit}`, { cache: "no-store", signal });
-    if (response.ok) setTests((await response.json()).tests);
-  }, 4000, initial === null);
-  return tests;
+    const response = await fetch(`/api/tally?limit=${limit}`, { cache: "no-store", signal }).catch(() => null);
+    if (signal.aborted && !response) return;
+    setConnected(response?.ok ?? false);
+    if (response?.ok) setTally(await response.json());
+  }, TALLY_SECONDS * 1000, initial === null);
+  return { tally, connected };
+}
+
+/** Full screen with larger type. It carries over when a link leads to another page that uses it. */
+export function usePresenter() {
+  const [presenting, setPresenting] = useState(false);
+
+  const present = useCallback(() => {
+    setPresenting(true);
+    // Some browsers refuse full screen. The larger layout works either way.
+    document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }, []);
+  const stop = useCallback(() => {
+    setPresenting(false);
+    if (document.fullscreenElement) void document.exitFullscreen();
+  }, []);
+
+  useEffect(() => setPresenting(document.fullscreenElement !== null), []);
+  useEffect(() => {
+    if (!presenting) return;
+    const onFullscreen = () => !document.fullscreenElement && stop();
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && stop();
+    document.documentElement.setAttribute("data-presenting", "");
+    document.addEventListener("fullscreenchange", onFullscreen);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.documentElement.removeAttribute("data-presenting");
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [presenting, stop]);
+
+  return { presenting, present, stop };
 }
 
 /** A number that rolls to its new value. It never animates on first load. */

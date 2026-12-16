@@ -4,7 +4,9 @@ Live exam results for the Vicumbrian Department of Education. Grading machines s
 
 Endorsed by the Taylor Swift Fan Club
 
-![The live dashboard](docs/dashboard.png)
+![The Tally Room, with every test on one live board](docs/tally-room.png)
+
+![The live dashboard for one test](docs/dashboard.png)
 
 ## Run it
 
@@ -25,7 +27,7 @@ It starts empty. Upload [`tests/fixtures/sample_results.xml`](tests/fixtures/sam
 docker compose --profile demo up
 ```
 
-Then open http://localhost:3000/tests/2031 and press **Present**.
+Then open the Tally Room at http://localhost:3000/tally-room, press **Present**, and click a test.
 
 The staff page at http://localhost:3000/review needs a passcode. For this demo it's `vicumbria-demo`.
 
@@ -43,8 +45,9 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 
 | Page | What it does |
 |---|---|
-| `/` | Upload a file, with progress, a timer and a clear result. The newest live results are alongside |
-| `/tests` | Every test, as a fast list or with small histograms |
+| `/` | Upload a file, with progress, a timer and a clear result. A live count of results leads to the Tally Room |
+| `/tally-room` | Our addition. Every test on one live board, newest results first. Click a row to open it |
+| `/tests` | Every test, as a fast, searchable list |
 | `/tests/:test-id` | The live dashboard, with Live, Latest, Explain and Compare views and a full-screen presenter mode |
 | `/review` | Our addition. Staff can follow up a scan by student number or surname |
 
@@ -82,7 +85,7 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 ## Worth a look
 
 - **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. A busy stream is grouped, so it doesn't interrupt every two seconds.
-- **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and the API leaves them out wherever several tests are shown together.
+- **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and the API leaves them out of the Tally Room and Compare.
 - **Honest failure.** If the connection drops, the last numbers stay up and are marked as out of date.
 
 ## Query performance
@@ -96,7 +99,8 @@ Measured with `./measure.sh` on an Apple silicon laptop, with 200,000 students i
 | A dashboard checking for changes | 1 ms |
 | `GET /tests` with 5,001 tests | 8 ms |
 | Tests page, until the first rows show | 80 ms |
-| Importing | 17,000 records a second |
+| The Tally Room with 5,001 tests | 3 ms |
+| Importing | 16,000 records a second |
 
 How it works:
 

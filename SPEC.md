@@ -173,7 +173,7 @@ For staff following up a question about a student or scan. It's an extra page be
 - [x] **REV-1** Ask for a staff passcode before showing anything. The API checks it too, so calling port 4567 directly doesn't get around it.
 - [x] **REV-2** Search by student number or surname, and filter by test or by scans that need checking.
 - [x] **REV-3** Show every scan: names, student number, test, scan time, summary marks and tallied marks.
-- [x] **REV-4** Show scans for the same student number together, so different names stand out, and mark where the kept marks came from.
+- [x] **REV-4** Show scans for the same student number together, so different names stand out. Say which mark was used for the score and why, including when the answers don't match the summary.
 - [x] **REV-5** Read only. Fixing a result is outside this build.
 - [x] **REV-6** Keep the menu the same on every page, including Review. Presenter mode hides it, and student details stay out of logs.
 - [x] **REV-7** A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans.
@@ -205,13 +205,11 @@ Builds on the `UPL` requirements in section 2.5, which still all apply.
 
 **On the way in**
 
-- [x] **UPX-12** The brief makes this the front page, so show the newest live results here with links to their dashboards. Leave out groups under five.
+- [x] **UPX-12** The brief makes this the front page, so show how many results are in and lead people to the Tally Room.
 
 ### 2.15 Our addition: a fast, useful tests page
 
 - [x] **LSX-1** Show the list first, with everything else loading afterwards. Nothing extra may delay it.
-- [x] **LSX-2** Toggle between a simple, fast list and a detailed view, and remember the choice.
-- [x] **LSX-3** The detailed view adds a small histogram and key results for each test, loaded only as tests come into view.
 - [x] **LSX-4** Stay fast with thousands of tests. Measure it, and put the result in the README.
 - [x] **LSX-5** Find a test quickly by typing part of its ID.
 
@@ -256,6 +254,17 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 - [x] **ROB-9** The README covers likely problems, such as a port in use, and how to reset.
 - [x] **ROB-10** GitHub runs every check on a clean Linux machine after each push.
 
+### 2.18 Our addition: the Tally Room
+
+The whole exam season on one board, at `/tally-room`. It's where a public walk-through starts: "here's everything so far, now let's look at this one".
+
+- [x] **TAL-1** Show the results in so far, how many arrived in the last minute, and the number of tests.
+- [x] **TAL-2** A row for each of the most recently updated tests, newest first, with students, new results, spread and average. Each row opens that test.
+- [x] **TAL-3** Update every 10 seconds, with arrivals grouped together, so there's time to read the board. Rows with new results light up and slide to the top. The order holds still while someone is choosing a row, or when they ask it to. The numbers keep updating.
+- [x] **TAL-4** The API leaves groups under five out of the rows. They still count in the totals.
+- [x] **TAL-5** Presenter mode, which carries on when opening a test and coming back.
+- [x] **TAL-6** Screen readers hear one short, grouped sentence when results arrive, and nothing on first load.
+
 ## 3. Decisions
 
 **Agreed** means Alex has approved it. **Proposed** means we'll go ahead with it unless Alex objects.
@@ -296,8 +305,12 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 | D20 | Reject the wrong `Content-Type` with `400` | The brief says `400` for any kind of failure | Agreed |
 | D32 | Reject a document with no results in it | It's missing the most important bit, and reporting success would hide a fault | Proposed |
 | D33 | Read each document into memory, with a 20 MB limit (`MAX_UPLOAD_MB` changes it) | Much simpler than reading it in pieces. The sample is under 0.2 MB, so this leaves plenty of room | Proposed |
-| D34 | Leave groups under five out of `GET /tests/overview` in the API | The browser never receives them, so no page has to remember to hide them | Proposed |
+| D34 | Leave groups under five out of `GET /tally` in the API | The browser never receives them, so no page has to remember to hide them | Proposed |
 | D35 | Show the same menu on every page, including test pages. Only presenter mode hides it. | Alex's feedback. A menu that changes between pages is confusing, and Review has a passcode anyway | Agreed |
+| D36 | Add the Tally Room, named after the hall where Australian election results go up. It's first in the menu, and `/` stays the upload page as the brief asks | Nothing showed all the tests together | Agreed |
+| D37 | The Tally Room shows no overall average and no "percent counted" | Tests differ in difficulty and size, so one average would mislead. The data never says how many students to expect | Agreed |
+| D38 | The tests page is only a fast list. Remove the Detailed grid | The Tally Room does that job better, and it's less code | Agreed |
+| D39 | Update the Tally Room every 10 seconds instead of every 2. Test pages stay at 2 | Alex found the board jumped around too much to follow | Agreed |
 
 ### Checking the summary marks
 
@@ -465,3 +478,5 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | Reviewed it as a sceptic would. Added live results to the front page (UPX-12), automatic checks on GitHub (ROB-10) and high-contrast support. Fixed the connection after an oversized file. |
 | 16 Dec 2026 | Simplified the code after a review for maintainability: smaller import steps and parser, one list request for the tests page, small groups filtered by the API (D34), and a 20 MB upload limit (D33). |
 | 16 Dec 2026 | Alex's first design feedback: same menu everywhere (REV-6, D35), "scans to check" opens those scans (REV-8), and an icon for the theme button. |
+| 16 Dec 2026 | Added the Tally Room (section 2.18, D36, D37). Removed the Detailed view from the tests page (LSX-2, LSX-3, D38). |
+| 16 Dec 2026 | More of Alex's design feedback: the Tally Room updates every 10 seconds (TAL-3, D39), and the review page says plainly which mark was used (REV-4). |

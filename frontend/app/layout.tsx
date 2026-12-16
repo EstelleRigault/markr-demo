@@ -5,6 +5,7 @@ import "./globals.css";
 import "./upload.css";
 import "./tests.css";
 import "./dashboard.css";
+import "./tally.css";
 import "./review.css";
 import { QuietRouteAnnouncer, SiteHeader } from "@/components/site-header";
 

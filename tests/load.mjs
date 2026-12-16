@@ -50,6 +50,7 @@ console.log("Histogram when nothing is new:", await typical(() => read("/results
 const etag = (await fetch(`${api}/results/big/live`)).headers.get("etag");
 console.log("Dashboard check when nothing is new:", await typical(() => read("/results/big/live", { "If-None-Match": etag })));
 console.log(`GET /tests with ${TESTS + 1} tests:`, await typical(() => read("/tests")));
+console.log(`Tally Room totals and board with ${TESTS + 1} tests:`, await typical(() => read("/tally?limit=8")));
 
 const browser = await chromium.launch();
 const page = await browser.newPage();

@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { SMALL_GROUP, clock, movement, percent, plural, whole } from "@/lib/format";
 import { stats, type StatKey } from "@/lib/explain";
-import { useReducedMotion, useRolling } from "@/lib/hooks";
+import { usePresenter, useReducedMotion, useRolling } from "@/lib/hooks";
 import type { LiveTest } from "@/lib/types";
 import { useLiveTest, type Change } from "@/lib/use-live-test";
 import { CompareView } from "./compare-view";
@@ -22,47 +23,27 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
   const { aggregate } = test;
   const reduced = useReducedMotion();
   const [view, setView] = useState<View>("Live");
-  const [presenting, setPresenting] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const { presenting, present, stop } = usePresenter();
+  const [autoplay, setAutoplay] = useState(false);
+  const playing = presenting && autoplay;
 
   const step = useCallback((by: number) => {
     setView((now) => views[(views.indexOf(now) + by + views.length) % views.length]!);
   }, []);
 
-  const stop = useCallback(() => {
-    setPresenting(false);
-    setPlaying(false);
-    if (document.fullscreenElement) void document.exitFullscreen();
-  }, []);
-
-  function present() {
-    setPresenting(true);
-    setPlaying(!reduced);
-    // Some browsers refuse full screen. The larger layout works either way.
-    document.documentElement.requestFullscreen?.().catch(() => undefined);
-  }
-
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-presenting", presenting);
     if (!presenting) return;
-    const onFullscreen = () => !document.fullscreenElement && stop();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "ArrowRight") step(1);
       else if (event.key === "ArrowLeft") step(-1);
-      else if (event.key === "Escape") stop();
       else if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault();
-        setPlaying((now) => !now);
+        setAutoplay((now) => !now);
       }
     };
-    document.addEventListener("fullscreenchange", onFullscreen);
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.removeAttribute("data-presenting");
-      document.removeEventListener("fullscreenchange", onFullscreen);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [presenting, step, stop]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [presenting, step]);
 
   useEffect(() => {
     if (!playing) return;
@@ -100,13 +81,14 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
           </div>
           {presenting ? (
             <>
-              <button type="button" className="quiet" onClick={() => setPlaying(!playing)}>
+              <button type="button" className="quiet" onClick={() => setAutoplay(!autoplay)}>
                 {playing ? "Pause" : "Play"}
               </button>
+              <Link className="button-link quiet" href="/tally-room">Tally Room</Link>
               <button type="button" className="quiet" onClick={stop}>Exit</button>
             </>
           ) : (
-            <button type="button" className="quiet" onClick={present}>Present</button>
+            <button type="button" className="quiet" onClick={() => { setAutoplay(!reduced); present(); }}>Present</button>
           )}
         </div>
       </div>

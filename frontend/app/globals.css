@@ -74,8 +74,9 @@ button, .button-link {
 }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { cursor: not-allowed; background: var(--raised); color: var(--muted); }
-button.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; }
-button.quiet:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; }
+.quiet[aria-pressed="true"] { background: var(--fill); color: var(--on-fill); }
+.quiet:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
 input[type="search"], input[type="password"] {
   width: 100%;
   padding: 0.625rem 0.875rem;
@@ -108,9 +109,9 @@ input[type="search"], input[type="password"] {
   padding: 0.875rem var(--gutter);
   border-bottom: 1px solid var(--line);
 }
-.lockup, .lockup > span, .site-header nav { display: flex; align-items: center; }
+.lockup, .lockup > *, .site-header nav { display: flex; align-items: center; }
 .lockup { gap: 1.125rem; }
-.lockup-markr { gap: 0.625rem; font-size: 1.5rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; }
+.lockup-markr { text-decoration: none; gap: 0.625rem; font-size: 1.5rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; }
 .lockup-markr svg { width: 2rem; }
 .lockup-client { gap: 0.75rem; padding-left: 1.125rem; border-left: 1px solid var(--line); font-weight: 650; line-height: 1.2; }
 .lockup-client svg { width: 1.75rem; flex: none; }
@@ -135,24 +136,24 @@ input[type="search"], input[type="password"] {
 .outcome.good { background: var(--fill); color: var(--on-fill); }
 .outcome.bad { background: var(--accent); color: var(--on-accent); overflow-wrap: anywhere; }
 
-.card { position: relative; display: grid; align-content: start; gap: 0.25rem; padding: 1.25rem 1.375rem; border-radius: 0.875rem; background: var(--panel); content-visibility: auto; contain-intrinsic-size: auto 21rem; transition: background 0.2s; }
-.card:hover { background: var(--raised); }
-.card-mean b { font-size: 2.5rem; font-weight: 800; font-stretch: 80%; line-height: 1.1; color: var(--fill); }
-.card-mean { min-height: 2.75rem; }
-.mini { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.25rem; height: 6rem; margin-top: 0.5rem; border-bottom: 2px solid var(--ink); }
-.mini i { position: relative; border-radius: 0.25rem 0.25rem 0 0; background: var(--raised); overflow: hidden; }
-.card:hover .mini i { background: var(--panel); }
-.mini b { position: absolute; inset: 0; background: var(--fill); transform-origin: bottom; transition: transform 0.6s var(--ease); }
-/* The link covers its whole row or card */
-.to-check, .tests-table a, .card a { text-decoration: none; }
+/* The link covers its whole row */
+.to-check, .tests-table a, .board li a { text-decoration: none; }
 a.to-check { position: relative; z-index: 1; } /* above the link that covers its row */
 a.to-check:hover { text-decoration: underline; }
-.tests-table a:not(.to-check)::after, .card a:not(.to-check)::after { content: ""; position: absolute; inset: 0; }
-.tests-table a:not(.to-check):hover, .card a:not(.to-check):hover { text-decoration: underline; text-decoration-color: var(--fill); text-decoration-thickness: 3px; }
+.tests-table a:not(.to-check)::after, .board li a::after { content: ""; position: absolute; inset: 0; }
+.tests-table a:not(.to-check):hover, .board li a:hover { text-decoration: underline; text-decoration-color: var(--fill); text-decoration-thickness: 3px; }
+
+/* One test's scores on a line */
+.spread-bar { position: relative; height: 1.5rem; background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 10% 100%; }
+.spread-bar i { position: absolute; transition: left 0.9s var(--ease), right 0.9s var(--ease); }
+.range-line { top: calc(50% - 1px); height: 2px; background: var(--ring); }
+.range-box { top: 0.25rem; bottom: 0.25rem; border-radius: 1rem; background: var(--ring); }
+[data-current] .range-box { background: var(--fill); }
+.range-mean { top: -0.125rem; bottom: -0.125rem; width: 5px; margin-left: -2.5px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
 
 /* High-contrast modes replace colours, which would erase the charts and the chosen view. These keep their own. */
 @media (forced-colors: active) {
-  .bar, .mini, .rail, .compare-range, .meter, button[aria-pressed="true"] { forced-color-adjust: none; }
+  .bar, .rail, .spread-bar, .meter, button[aria-pressed="true"] { forced-color-adjust: none; }
   .rail-key { forced-color-adjust: auto; }
   .rail-key i { forced-color-adjust: none; }
   .swing-now { border: 0.625rem solid; }

@@ -34,8 +34,6 @@ export function typicalSpread({ mean, stddev }: Aggregate) {
   return { low: Math.max(0, mean - stddev), high: Math.min(100, mean + stddev) };
 }
 
-export const middleHalf = (a: Aggregate) => `Middle half scored between ${percent(a.p25)} and ${percent(a.p75)}`;
-
 /** Says what each number means, using this test's own results. */
 export function explain(a: Aggregate): Explanation[] {
   const { low, high } = typicalSpread(a);

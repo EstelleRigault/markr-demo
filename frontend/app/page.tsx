@@ -1,13 +1,9 @@
 import { LiveNow } from "@/components/live-now";
 import { Uploader } from "@/components/uploader";
-import { load } from "@/lib/backend";
-import type { Snapshot } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
 export const metadata = { title: "Upload exam results" };
 
-export default async function UploadPage() {
-  const newest = await load<{ tests: Snapshot[] }>("/tests/overview?limit=2");
+export default function UploadPage() {
   return (
     <div className="page">
       <h1>Upload exam results</h1>
@@ -17,7 +13,7 @@ export default async function UploadPage() {
       <div className="upload-layout">
         <Uploader />
         <div className="upload-side">
-          <LiveNow initial={newest.state === "ok" ? newest.data.tests : []} />
+          <LiveNow />
           <section className="how" aria-labelledby="how-heading">
             <h2 id="how-heading">How it works</h2>
             <ol>
