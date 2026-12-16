@@ -1,52 +1,28 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { Readable } from "node:stream";
-import Fastify, { LogController, type FastifyReply, type FastifyRequest } from "fastify";
+import { finished } from "node:stream/promises";
+import { setTimeout as sleep } from "node:timers/promises";
+import Fastify, { LogController, type FastifyError, type FastifyRequest } from "fastify";
 import { config } from "./config.js";
 import { documents, records, registry, requestDuration } from "./metrics.js";
-import { DocumentError, ResultsParser, type Scan } from "./parse.js";
+import { DocumentError, parseResults, type Scan } from "./parse.js";
 import type { Store } from "./store.js";
 
 const NOT_FOUND = { error: "Not found" };
 type TestParams = { Params: { testId: string } };
 
-async function readDocument(body: Readable): Promise<Scan[]> {
-  const parser = new ResultsParser();
-  let problem: unknown = null;
-  let received = 0;
-  for await (const chunk of body as AsyncIterable<Buffer>) {
-    received += chunk.length;
-    if (received > config.maxUploadBytes) {
-      throw new DocumentError(`The document is larger than ${config.maxUploadBytes / 1024 / 1024} MB`);
-    }
-    // After a problem, keep reading without parsing so the sender gets our answer
-    // instead of a dropped connection.
-    if (problem) continue;
-    try {
-      parser.write(chunk);
-    } catch (error) {
-      problem = error;
-    }
-  }
-  if (problem) throw problem;
-  return parser.finish();
-}
-
-function isStaff(request: FastifyRequest): boolean {
-  const hash = (value: string) => createHash("sha256").update(value).digest();
-  const given = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "";
-  return timingSafeEqual(hash(given), hash(config.staffPasscode));
-}
+const isOurFault = (error: FastifyError) => (error.statusCode ?? 500) >= 500;
 
 export function buildApp(store: Store) {
   const app = Fastify({
     logger: { level: config.logLevel },
+    requestTimeout: 5 * 60 * 1000,
     // Fastify's own request logs include full addresses. Ours record only the route.
     logController: new LogController({ disableRequestLogging: true }),
     routerOptions: { ignoreTrailingSlash: true, maxParamLength: 2000 },
   });
 
-  // Hand /import the raw stream, whatever type it claims to be.
-  app.addContentTypeParser("*", (_request, payload, done) => done(null, payload));
+  // Give /import the document as it was sent, whatever type it claims to be.
+  app.addContentTypeParser("*", { parseAs: "buffer" }, (_request, body, done) => done(null, body));
 
   app.addHook("onResponse", async (request, reply) => {
     const route = request.routeOptions.url ?? "unknown";
@@ -56,52 +32,51 @@ export function buildApp(store: Store) {
   });
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send(NOT_FOUND));
-  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
-    const clientError = error.statusCode !== undefined && error.statusCode < 500;
-    if (!clientError) request.log.error({ err: error }, "request failed");
-    // The brief asks for 400 on any kind of import failure.
-    if (request.routeOptions.url === "/import") {
-      return reply.code(400).send({ error: clientError ? "Invalid request" : "The results could not be saved" });
-    }
-    return reply.code(clientError ? error.statusCode! : 503).send({
-      error: clientError ? "Invalid request" : "The service is temporarily unavailable",
-    });
+  app.setErrorHandler<FastifyError>((error, request, reply) => {
+    if (!isOurFault(error)) return reply.code(error.statusCode!).send({ error: "Invalid request" });
+    request.log.error({ err: error }, "request failed");
+    return reply.code(503).send({ error: "The service is temporarily unavailable" });
   });
 
-  /** Answers "304 Not Modified" when the caller already has this version. */
-  const unchanged = (request: FastifyRequest, reply: FastifyReply, tag: string): boolean => {
-    const etag = `"${tag}"`;
-    reply.header("ETag", etag).header("Cache-Control", "no-cache");
-    const held = request.headers["if-none-match"]?.split(",").map((value) => value.trim().replace(/^W\//, ""));
-    return held?.includes(etag) ?? false;
-  };
+  // ---- The brief's endpoints ----
 
-  app.post("/import", async (request, reply) => {
-    const type = (request.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
+  app.post("/import", {
+    bodyLimit: config.maxUploadMb * 1024 * 1024,
+    // The brief asks for a 400 on any kind of failure, even when it's our fault.
+    errorHandler: async (error, request, reply) => {
+      if (isOurFault(error)) {
+        documents.inc({ outcome: "failed" });
+        request.log.error({ err: error }, "import failed");
+        return reply.code(400).send({ error: "The results could not be saved" });
+      }
+      documents.inc({ outcome: "rejected" });
+      if (error.code !== "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(400).send({ error: "Invalid request" });
+      // Let the sender finish first, ignoring the rest. If we hung up early they'd see a lost connection, not the reason.
+      request.raw.resume();
+      await finished(request.raw).catch(() => undefined);
+      return reply.code(400).send({ error: `The document is larger than ${config.maxUploadMb} MB` });
+    },
+  }, async (request, reply) => {
     let scans: Scan[];
     try {
+      const type = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
       if (type !== "text/xml+markr") throw new DocumentError("Expected Content-Type: text/xml+markr");
-      scans = await readDocument((request.body as Readable | undefined) ?? request.raw);
+      scans = parseResults((request.body as Buffer | undefined) ?? Buffer.alloc(0));
     } catch (error) {
       if (!(error instanceof DocumentError)) throw error;
       documents.inc({ outcome: "rejected" });
-      // Values from the document could be about a student, so log only that it happened.
+      // The message could include a student's details, so log only that it happened.
       request.log.warn("document rejected");
       return reply.code(400).send({ error: error.message });
     }
 
-    try {
-      await store.import(scans);
-    } catch (error) {
-      documents.inc({ outcome: "failed" });
-      throw error;
-    }
+    await store.import(scans);
 
     documents.inc({ outcome: "accepted" });
     const differences = new Map<string, number>();
-    for (const scan of scans) {
-      records.inc({ summary_check: scan.check });
-      if (scan.check === "differs") differences.set(scan.testId, (differences.get(scan.testId) ?? 0) + 1);
+    for (const { check, testId } of scans) {
+      records.inc({ summary_check: check });
+      if (check === "differs") differences.set(testId, (differences.get(testId) ?? 0) + 1);
     }
     for (const [test_id, count] of differences) {
       request.log.warn({ test_id, count }, "summary marks differ from the tallied answers");
@@ -121,33 +96,33 @@ export function buildApp(store: Store) {
     return snapshot ? snapshot.histogram : reply.code(404).send(NOT_FOUND);
   });
 
-  // Everything below is ours rather than the brief's.
+  // ---- Our additions, for the website ----
 
+  /** Everything the dashboard shows. If the browser already has this version, the reply is an empty 304. */
   app.get<TestParams>("/results/:testId/live", async (request, reply) => {
     const snapshot = await store.snapshot(request.params.testId);
     if (!snapshot) return reply.code(404).send(NOT_FOUND);
-    if (unchanged(request, reply, `v${snapshot.version}`)) return reply.code(304).send();
+    const etag = `"v${snapshot.version}"`;
+    reply.header("ETag", etag).header("Cache-Control", "no-cache");
+    if (request.headers["if-none-match"] === etag) return reply.code(304).send();
     return { ...snapshot, activity: await store.activity(snapshot.test_id) };
   });
 
-  app.get<{ Querystring: { ids?: string | string[]; limit?: string } }>("/tests/overview", async (request) => {
-    const { ids, limit } = request.query;
-    const wanted = ids === undefined
-      ? await store.recentlyUpdated(Math.min(Math.max(Number(limit) || 12, 1), 50))
-      : [ids].flat().slice(0, 50);
-    const snapshots = await Promise.all(wanted.map((id) => store.snapshot(id)));
-    return { tests: snapshots.filter((snapshot) => snapshot !== null) };
+  /** Results for one test (?id=) or the most recently updated ones (?limit=). Small groups are left out. */
+  app.get<{ Querystring: { id?: string; limit?: string } }>("/tests/overview", async (request) => {
+    const limit = Math.min(Math.max(Number(request.query.limit) || 10, 1), 50);
+    return { tests: await store.overview(request.query.id ?? null, limit) };
   });
 
   app.get("/scans/summary", async () => ({ tests: await store.scanTotals() }));
 
+  // A POST keeps student numbers and names out of addresses, and so out of logs.
   app.post<{ Body: { query?: unknown; test_id?: unknown; needs_checking?: unknown } | null }>(
-    // A POST keeps student numbers and names out of addresses, and so out of logs.
     "/scans/search",
     async (request, reply) => {
       reply.header("Cache-Control", "no-store");
       if (!isStaff(request)) {
-        await new Promise((resolve) => setTimeout(resolve, 400)); // slows down guessing
+        await sleep(400); // slows down guessing
         return reply.code(401).send({ error: "That passcode isn't right" });
       }
       const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 200) : "");
@@ -170,4 +145,11 @@ export function buildApp(store: Store) {
   });
 
   return app;
+}
+
+function isStaff(request: FastifyRequest): boolean {
+  const given = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
+  // Comparing hashes takes the same time however close a guess is.
+  const hash = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(hash(given), hash(config.staffPasscode));
 }

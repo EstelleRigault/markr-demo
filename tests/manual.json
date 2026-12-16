@@ -17,5 +17,6 @@
   "VID-3": "TO DO: Alex records the video.",
   "VID-4": "TO DO: Alex records the video.",
   "PRO-1": "Git history in this repository.",
-  "PRO-2": "TO DO: Alex to confirm the time spent."
+  "PRO-2": "TO DO: Alex to confirm the time spent.",
+  "ROB-10": "The Verify workflow in `.github/workflows/verify.yml`."
 }

@@ -2,6 +2,14 @@
 .upload-main { display: grid; gap: 2.5rem; }
 .upload-form { display: grid; gap: 1.25rem; }
 
+.upload-side { display: grid; gap: 2.5rem; }
+.live-now h2 { display: flex; align-items: center; gap: 0.75rem; }
+.live-now .live-bug { font-size: 1rem; }
+.live-now ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.live-now .card { padding: 1rem 1.125rem; contain-intrinsic-size: auto 14rem; }
+.live-now .mini { height: 4rem; margin-bottom: 0.375rem; }
+.live-now-name { font-weight: 700; overflow-wrap: anywhere; }
+
 /* The drop area is a sheet of empty answer bubbles */
 .drop {
   display: grid;
@@ -52,10 +60,6 @@
 
 /* Stays in the page while empty, so screen readers are already listening when it fills. */
 .outcome-slot:empty { margin-top: -1.25rem; }
-.outcome { border-radius: 0.75rem; padding: 1.125rem 1.375rem; }
-.outcome strong { font-size: 1.375rem; }
-.outcome.good { background: var(--fill); color: var(--on-fill); }
-.outcome.bad { background: var(--accent); color: var(--on-accent); overflow-wrap: anywhere; }
 .after { display: grid; gap: 1rem; }
 .after-links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 

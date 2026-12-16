@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { buildApp } from "./app.js";
 import { config } from "./config.js";
 import { Store } from "./store.js";
@@ -12,7 +13,7 @@ for (let attempt = 1; ; attempt += 1) {
     break;
   } catch (error) {
     app.log.warn({ attempt, reason: (error as Error).message }, "waiting for the database");
-    await new Promise((resolve) => setTimeout(resolve, Math.min(attempt * 500, 5000)));
+    await sleep(Math.min(attempt * 500, 5000));
   }
 }
 

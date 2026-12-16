@@ -11,8 +11,8 @@ export const metadata = { title: "Tests" };
 const FIRST_ROWS = 100;
 
 export default async function TestsPage() {
-  const loaded = await load<{ tests: TestSummary[] }>("/tests");
+  const loaded = await load<{ tests: TestSummary[] }>("/scans/summary");
   if (loaded.state !== "ok") return <Offline heading="Tests" />;
-  const tests = loaded.data.tests.sort((a, b) => byTestId(a.test_id, b.test_id));
+  const tests = loaded.data.tests.sort(byTestId);
   return <TestList first={tests.slice(0, FIRST_ROWS)} total={tests.length} />;
 }

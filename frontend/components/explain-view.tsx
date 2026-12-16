@@ -13,23 +13,17 @@ export function ExplainView({ test, change, cycle }: { test: LiveTest; change: C
   const explanations = explain(test.aggregate);
   const current = explanations.find((item) => item.key === chosen)!;
 
+  const next = explanations[(explanations.indexOf(current) + 1) % explanations.length]!.key;
+
   useEffect(() => {
     if (!cycle) return;
-    const keys = explain(test.aggregate).map((item) => item.key);
-    const timer = setTimeout(() => setChosen(keys[(keys.indexOf(chosen) + 1) % keys.length]!), CYCLE_MS);
+    const timer = setTimeout(() => setChosen(next), CYCLE_MS);
     return () => clearTimeout(timer);
-  }, [cycle, chosen, test.aggregate]);
+  }, [cycle, next]);
 
   return (
     <div className="explain">
-      <Histogram
-        label={`Histogram of scores for test ${test.test_id}`}
-        bins={test.histogram.bins}
-        before={change?.binsBefore}
-        changeKey={change?.key}
-        highlight={current.highlight}
-        rows={32}
-      />
+      <Histogram test={test} change={change} rows={32} highlight={current.highlight} />
       <div className="explain-side">
         <h2>What the numbers mean</h2>
         <ul>

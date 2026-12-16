@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS tests (
   test_id         text COLLATE "C" PRIMARY KEY,
   marks_available integer NOT NULL,
   student_count   integer NOT NULL DEFAULT 0,
+  marks_total     bigint  NOT NULL DEFAULT 0, -- every student's marks added up, for the average
   scan_count      integer NOT NULL DEFAULT 0,
   differs_count   integer NOT NULL DEFAULT 0,
   unchecked_count integer NOT NULL DEFAULT 0,
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS results (
 );
 CREATE INDEX IF NOT EXISTS results_by_score ON results (test_id, obtained);
 
+-- A record of each document we accepted.
 CREATE TABLE IF NOT EXISTS imports (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   received_at timestamptz NOT NULL DEFAULT now(),

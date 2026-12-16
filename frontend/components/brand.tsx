@@ -1,9 +1,9 @@
 // An "M" shaded into an answer sheet. 1 is a filled bubble, 0 an empty one.
 const M = ["10001", "11011", "10101", "10001", "10001"];
 
-export function MarkrLogo({ className }: { className?: string }) {
+export function MarkrLogo() {
   return (
-    <svg className={className} viewBox="0 0 50 50" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 50 50" aria-hidden="true" focusable="false">
       {M.flatMap((row, y) =>
         [...row].map((bubble, x) => (
           <circle
@@ -22,9 +22,9 @@ export function MarkrLogo({ className }: { className?: string }) {
 }
 
 /** Vicumbria's arms: a star over an open book and a river. */
-export function VicumbrianCrest({ className }: { className?: string }) {
+export function VicumbrianCrest() {
   return (
-    <svg className={className} viewBox="0 0 44 50" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 44 50" aria-hidden="true" focusable="false">
       <path d="M2 2h40v24c0 11-8 18-20 22C10 44 2 37 2 26Z" fill="var(--raised)" stroke="var(--ink)" strokeWidth="2" />
       <path d="m22 5.5 1.9 4.2 4.6.5-3.4 3.1.9 4.5-4-2.3-4 2.3.9-4.5-3.4-3.1 4.6-.5Z" fill="var(--fill)" />
       <path d="M22 22c-3-2-7-2.6-12-2v10c5-.6 9 0 12 2 3-2 7-2.6 12-2V20c-5-.6-9 0-12 2Zm0 0v10" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" />

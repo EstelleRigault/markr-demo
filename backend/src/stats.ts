@@ -27,7 +27,7 @@ export function aggregate(scores: ScoreCounts, available: number): Aggregate {
     count += students;
     sum += obtained * students;
   }
-  const mean = (sum * 100) / (count * available);
+  const mean = percent(sum, count * available);
 
   // Population standard deviation: these are all the results, not a sample of them.
   let squares = 0;

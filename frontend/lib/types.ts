@@ -1,12 +1,8 @@
 export interface TestSummary {
   test_id: string;
-  student_count: number;
   marks_available: number;
-}
-
-export interface ScanTotals {
-  scans: number;
   students: number;
+  scans: number;
   merged: number;
   differs: number;
   unchecked: number;
@@ -35,7 +31,7 @@ export interface Snapshot {
   marks_available: number;
   aggregate: Aggregate;
   histogram: { bins: Bin[]; total: number };
-  scans: ScanTotals;
+  scans: { scans: number; merged: number };
 }
 
 export interface Activity {

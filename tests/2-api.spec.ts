@@ -45,9 +45,10 @@ test("[IMP-5] student numbers keep their leading zeros", async () => {
 test("[IMP-7] many machines sending the same test at once lose nothing", async () => {
   const [a, b] = [newId(), newId()];
   const replies = await Promise.all(
-    Array.from({ length: 40 }, (_, i) =>
-      send(doc(...[a, b][i % 2 ? "slice" : "toReversed"]().map((id: string) => paper({ test: id, student: String(i % 30), obtained: i % 11 })))),
-    ),
+    Array.from({ length: 40 }, (_, i) => {
+      const ids = i % 2 ? [a, b] : [b, a];
+      return send(doc(...ids.map((id) => paper({ test: id, student: String(i % 30), obtained: i % 11 }))));
+    }),
   );
   expect(replies.every((reply) => reply.status === 200)).toBe(true);
   const listed = (await get("/tests")).body.tests.filter((t: any) => [a, b].includes(t.test_id));
@@ -104,6 +105,12 @@ test("[IMP-8] [IMP-9] ignores extra fields, and missing names or scan times", as
 test("[OPS-2] never expands XML entities, which attackers use to read files or use up memory", async () => {
   const attack = `<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]>` + doc(paper({ test: newId(), student: "&a;" })).replace(/<\?xml.*\?>/, "");
   expect((await send(attack)).status).toBe(400);
+});
+
+test("[IMP-3] [OPS-2] refuses an oversized document, and still answers the sender's next request", async () => {
+  const reply = await send("<mcq-test-results>" + " ".repeat(25 * 1024 * 1024));
+  expect(reply).toEqual({ status: 400, body: { error: "The document is larger than 20 MB" } });
+  for (let i = 0; i < 5; i += 1) expect((await send(doc(paper({ test: newId() })))).status).toBe(200);
 });
 
 test("[OPS-2] treats awkward IDs as plain text", async () => {
@@ -170,9 +177,17 @@ test("[CHK-1] [CHK-2] [CHK-3] [CHK-4] flags summary marks that don't add up, wit
   for (let i = 0; i < 2; i += 1) {
     expect(await send(body)).toEqual({ status: 200, body: { imported: 4 } });
     const totals = (await get("/scans/summary")).body.tests.find((t: any) => t.test_id === id);
-    expect(totals).toEqual({ test_id: id, scans: 4, students: 4, merged: 0, differs: 1, unchecked: 2 });
+    expect(totals).toEqual({ test_id: id, marks_available: 10, scans: 4, students: 4, merged: 0, differs: 1, unchecked: 2 });
   }
   expect(await aggregate(id)).toMatchObject({ max: 90, count: 4 });
+});
+
+test("[UPX-12] results for a group small enough to identify someone stay off the overview", async () => {
+  const id = newId("few");
+  await send(scores(id, [5, 6, 7, 8]));
+  expect((await get(`/tests/overview?id=${id}`)).body.tests).toEqual([]);
+  await send(scores(id, [5, 6, 7, 8, 9]));
+  expect((await get(`/tests/overview?id=${id}`)).body.tests).toMatchObject([{ test_id: id, aggregate: { count: 5 } }]);
 });
 
 test("[OPS-3] [CHK-6] publishes metrics, including the summary check", async () => {

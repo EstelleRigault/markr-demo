@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SMALL_GROUP, clock, movement, percent, plural, whole } from "@/lib/format";
 import { stats, type StatKey } from "@/lib/explain";
 import { useReducedMotion, useRolling } from "@/lib/hooks";
@@ -8,7 +8,7 @@ import type { LiveTest } from "@/lib/types";
 import { useLiveTest, type Change } from "@/lib/use-live-test";
 import { CompareView } from "./compare-view";
 import { ExplainView } from "./explain-view";
-import { Histogram, RangeRail } from "./histogram";
+import { Histogram } from "./histogram";
 import { LatestView } from "./latest-view";
 import { Ticker } from "./ticker";
 
@@ -111,10 +111,10 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
 
       <div className="dash-body">
         <dl className="score">
-          <Stat name="mean" value={aggregate.mean} changeKey={change?.key}>
-            <Delta change={change} />
+          <Stat name="mean" test={test} change={change}>
+            {change && <Delta change={change} by={aggregate.mean - change.previous.aggregate.mean} />}
           </Stat>
-          <Stat name="count" value={aggregate.count} changeKey={change?.key}>
+          <Stat name="count" test={test} change={change}>
             {change && change.newStudents > 0 && (
               <b className="delta" key={change.key}>+{whole(change.newStudents)}</b>
             )}
@@ -123,16 +123,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
 
         <div className="stage" key={view}>
           {view === "Live" && (
-            <Histogram
-              label={`Histogram of scores for test ${test.test_id}`}
-              bins={test.histogram.bins}
-              before={change?.binsBefore}
-              changeKey={change?.key}
-              stats={aggregate}
-              rows={presenting ? 12 : 16}
-            >
-              <RangeRail stats={aggregate} />
-            </Histogram>
+            <Histogram test={test} change={change} rows={presenting ? 12 : 16} showAverage />
           )}
           {view === "Latest" && <LatestView test={test} change={change} />}
           {view === "Explain" && <ExplainView test={test} change={change} cycle={playing} />}
@@ -141,7 +132,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
 
         <dl className="strip">
           {(["min", "p25", "p50", "p75", "max", "stddev"] as const).map((name) => (
-            <Stat key={name} name={name} value={aggregate[name]} changeKey={change?.key} />
+            <Stat key={name} name={name} test={test} change={change} />
           ))}
         </dl>
       </div>
@@ -167,27 +158,22 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
  * The value is a group named by its label and itself, so it's heard as "Mean 65%" in one go.
  * The group sits inside the <dd> because browsers ignore names given to a <dd> directly.
  */
-function Stat({ name, value, changeKey, children }: {
+function Stat({ name, test, change, children }: {
   name: StatKey;
-  value: number;
-  changeKey?: string;
+  test: LiveTest;
+  change: Change | null;
   children?: React.ReactNode;
 }) {
   const { label, code, show } = stats[name];
+  const value = test.aggregate[name];
   const shown = useRolling(value);
-  const first = useRef(value);
-  const [moved, setMoved] = useState<string | undefined>();
-  useEffect(() => {
-    if (first.current === value) return;
-    first.current = value;
-    setMoved(changeKey);
-  }, [value, changeKey]);
+  const moved = change !== null && change.previous.aggregate[name] !== value;
   return (
     <div className={`stat stat-${name}`}>
       <dt id={`stat-${name}`}>{label}{code && <> <code>{code}</code></>}</dt>
       <dd>
         <span
-          key={moved}
+          key={moved ? change.key : undefined} // a new key replays the pulse
           id={`stat-${name}-value`}
           className="stat-value"
           role="group"
@@ -202,12 +188,11 @@ function Stat({ name, value, changeKey, children }: {
   );
 }
 
-function Delta({ change }: { change: Change | null }) {
-  if (!change) return null;
-  const text = movement(change.meanDelta);
+function Delta({ change, by }: { change: Change; by: number }) {
+  const text = movement(by);
   return (
     <b className="delta" key={change.key}>
-      {text === "steady" ? "No change" : `${change.meanDelta > 0 ? "▲" : "▼"} ${text}`}
+      {text === "steady" ? "No change" : `${by > 0 ? "▲" : "▼"} ${text}`}
     </b>
   );
 }

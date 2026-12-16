@@ -6,7 +6,7 @@ function wholeNumber(name: string, fallback: number): number {
 export const config = {
   port: wholeNumber("PORT", 4567),
   databaseUrl: process.env.DATABASE_URL || "postgres://markr:markr@localhost:5432/markr",
-  maxUploadBytes: wholeNumber("MAX_UPLOAD_MB", 64) * 1024 * 1024,
+  maxUploadMb: wholeNumber("MAX_UPLOAD_MB", 20),
   staffPasscode: process.env.STAFF_PASSCODE || "vicumbria-demo",
   logLevel: process.env.LOG_LEVEL || "info",
 };

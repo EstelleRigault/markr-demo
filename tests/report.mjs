@@ -24,6 +24,7 @@ const tests = new Map();
 const lines = [];
 const count = { tested: 0, manual: 0, todo: 0, failing: 0, missing: 0 };
 const problems = [];
+const done = new Set();
 for (const line of spec.split("\n")) {
   const heading = /^### (2\..*)/.exec(line)?.[1];
   if (heading) lines.push("", `## ${heading}`, "", "| ID | Requirement | Result | How it was checked |", "|---|---|---|---|");
@@ -35,6 +36,7 @@ for (const line of spec.split("\n")) {
   if (found) state = found.every((t) => t.ok) ? "tested" : "failing";
   else state = !note ? "missing" : note.startsWith("TO DO") ? "todo" : "manual";
   count[state] += 1;
+  if (state === "tested" || state === "manual") done.add(id);
   if (state === "failing" || state === "missing") problems.push(`${id}: ${state}`);
   const label = { tested: "Passed", manual: "Checked by hand", todo: "To do", failing: "**Failing**", missing: "**Not covered**" }[state];
   const how = [...(found ?? []).map((t) => `Test: ${t.name}`), note].filter(Boolean).join("<br>");
@@ -48,10 +50,7 @@ const summary = `${total} requirements: ${count.tested} passed by automated test
 writeFileSync(new URL("docs/requirements.md", root), `# Requirements report\n\nWritten by \`./verify.sh\`. Don't edit it by hand.\n\n${summary}\n${lines.join("\n")}\n`);
 
 // Tick the spec to match, so the two never disagree.
-writeFileSync(new URL("SPEC.md", root), spec.replace(/^- \[.\] \*\*([A-Z]+-\d+)\*\*/gm, (_, id) => {
-  const done = tests.get(id)?.every((t) => t.ok) ?? (manual[id] && !manual[id].startsWith("TO DO"));
-  return `- [${done ? "x" : " "}] **${id}**`;
-}));
+writeFileSync(new URL("SPEC.md", root), spec.replace(/^- \[.\] \*\*([A-Z]+-\d+)\*\*/gm, (_, id) => `- [${done.has(id) ? "x" : " "}] **${id}**`));
 
 console.log(`\n${summary}`);
 for (const problem of problems) console.log(`  ${problem}`);

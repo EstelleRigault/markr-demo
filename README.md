@@ -43,7 +43,7 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 
 | Page | What it does |
 |---|---|
-| `/` | Upload a file, with progress, a timer and a clear result |
+| `/` | Upload a file, with progress, a timer and a clear result. The newest live results are alongside |
 | `/tests` | Every test, as a fast list or with small histograms |
 | `/tests/:test-id` | The live dashboard, with Live, Latest, Explain and Compare views and a full-screen presenter mode |
 | `/review` | Our addition. Staff can follow up a scan by student number or surname |
@@ -57,6 +57,16 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 **Importing** reads the whole document with a strict XML parser before touching the database. Everything is then saved in one transaction, so a document is accepted whole or not at all.
 
 **Going live** means each dashboard asks for changes every two seconds. It's simpler than holding connections open, recovers by itself, and costs almost nothing when there's no news.
+
+**Where to start reading:**
+
+| File | What it does |
+|---|---|
+| `backend/src/app.ts` | Every API address, in one place |
+| `backend/src/parse.ts` | Turns a document into scans, or explains what's wrong with it |
+| `backend/src/store.ts` | Saves and reads results. `import` lists the steps in order |
+| `backend/src/stats.ts` | The statistics and histogram |
+| `frontend/components/dashboard.tsx` | The live dashboard |
 
 [SPEC.md](SPEC.md) has every requirement and decision. [docs/requirements.md](docs/requirements.md) shows how each one was checked.
 
@@ -72,7 +82,7 @@ The staff page at http://localhost:3000/review needs a passcode. For this demo i
 ## Worth a look
 
 - **Accessibility.** Screen-reader users hear one sentence when results arrive, such as "12 new results. 93 students so far, mean 51.2%", and nothing on first load. A busy stream is grouped, so it doesn't interrupt every two seconds.
-- **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and Compare leaves them out.
+- **Privacy on a public screen.** With one result, the "average" is one child's mark. The dashboard warns about groups under five, and the API leaves them out wherever several tests are shown together.
 - **Honest failure.** If the connection drops, the last numbers stay up and are marked as out of date.
 
 ## Query performance
@@ -81,12 +91,12 @@ Measured with `./measure.sh` on an Apple silicon laptop, with 200,000 students i
 
 | Request | Typical time |
 |---|---|
-| Statistics straight after new results | 25 ms |
+| Statistics straight after new results | 18 ms |
 | Statistics when nothing is new | 1 ms |
 | A dashboard checking for changes | 1 ms |
 | `GET /tests` with 5,001 tests | 8 ms |
-| Tests page, until the first rows show | 70 ms |
-| Importing | 18,000 records a second |
+| Tests page, until the first rows show | 80 ms |
+| Importing | 17,000 records a second |
 
 How it works:
 
@@ -98,7 +108,7 @@ The main limit is that statistics are recounted after every import. With million
 
 ## Security and monitoring
 
-**In place:** strict XML parsing that never expands entities, a 64 MB upload limit, parameterised queries, no student details in logs, containers that don't run as root, and a database that isn't reachable from outside. `GET /metrics` has Prometheus metrics, including how many summaries didn't add up, and `GET /healthz` is a health check.
+**In place:** strict XML parsing that never expands entities, a 20 MB upload limit, parameterised queries, no student details in logs, containers that don't run as root, and a database that isn't reachable from outside. `GET /metrics` has Prometheus metrics, including how many summaries didn't add up, and `GET /healthz` is a health check.
 
 **Needed before real student data goes near this:** SSL (the brief said to skip it), proof of identity for grading machines, individual staff accounts with a record of who looked at what, real secrets instead of the demo ones, and database backups.
 
@@ -108,7 +118,7 @@ The main limit is that statistics are recounted after every import. With million
 ./verify.sh
 ```
 
-This starts a separate, throwaway copy, runs the tests and updates the requirements report. It needs Node 20 or later as well as Docker. The tests include accessibility checks in both themes, killing every container to prove results survive, and taking the database away to prove the app recovers.
+This starts a separate, throwaway copy, runs the tests and updates the requirements report. GitHub runs it too, on a clean Linux machine after every push. It needs Node 20 or later as well as Docker. The tests include accessibility checks in both themes, killing every container to prove results survive, and taking the database away to prove the app recovers.
 
 ## How AI was used
 

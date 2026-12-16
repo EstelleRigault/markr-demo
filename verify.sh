@@ -19,5 +19,6 @@ npm ci --no-audit --no-fund --silent
 npx playwright install chromium
 result=0
 npx playwright test "$@" || result=$?
-node report.mjs || result=1
+# A filtered run can't speak for every requirement, so it leaves the report alone.
+if [ $# -eq 0 ]; then node report.mjs || result=1; fi
 exit "$result"

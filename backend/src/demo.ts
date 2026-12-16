@@ -3,8 +3,10 @@
  * through the real /import, so the dashboards behave exactly as they would live.
  * Only runs with `docker compose --profile demo up`.
  */
+import { setTimeout as sleep } from "node:timers/promises";
+
 const target = process.env.IMPORT_URL || "http://localhost:4567/import";
-const pauseMs = Number(process.env.DEMO_PAUSE_MS) || 2500;
+const PAUSE_MS = 2500;
 // Each run invents new students, so restarting the demo doesn't look like a wave of rescans.
 const run = String(Math.floor(Date.now() / 1000) % 1_000_000).padStart(6, "0");
 
@@ -31,8 +33,8 @@ const first = ["Ada", "Bram", "Cleo", "Dev", "Esi", "Finn", "Gus", "Hana", "Ivo"
 const last = ["Abbott", "Banerjee", "Costa", "Dunn", "Egan", "Farah", "Grieve", "Huang", "Iqbal", "Jansen", "Kaur", "Lowe"];
 const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
 const between = (low: number, high: number) => low + Math.floor(Math.random() * (high - low + 1));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** A random number from a bell curve: usually between -2 and 2, and most often near 0. */
 function bell(): number {
   return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 }
@@ -76,7 +78,7 @@ async function send(document: string): Promise<void> {
     } catch {
       console.error("demo: waiting for the API");
     }
-    await wait(Math.min(attempt * 1000, 10000));
+    await sleep(Math.min(attempt * 1000, 10000));
   }
 }
 
@@ -89,7 +91,7 @@ for (const exam of exams) await send(batch(exam, between(40, 120)));
 for (;;) {
   const open = exams.filter((exam) => exam.students < exam.target);
   if (open.length === 0) break;
-  await wait(pauseMs * (0.5 + Math.random()));
+  await sleep(PAUSE_MS * (0.5 + Math.random()));
   const exam = pick(open.flatMap((item) => Array<Exam>(item.weight).fill(item)));
   await send(batch(exam, between(4, 18)));
 }

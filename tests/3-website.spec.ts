@@ -95,6 +95,27 @@ test.describe("upload page", () => {
     expect(new Set(await said()).size).toBe(1);
   });
 
+  test("[UPL-6] [UPX-9] a file that's too big gets a clear reason, not a lost connection", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel(/file/i).setInputFiles(file("<mcq-test-results>" + " ".repeat(25 * 1024 * 1024)));
+    await page.getByRole("button", { name: /upload/i }).click();
+    await expect(page.getByRole("alert")).toContainText("The document is larger than 20 MB");
+  });
+
+  test("[UPX-12] shows the newest live results, but not for groups small enough to identify someone", async ({ page }) => {
+    const [id, tiny] = [newId("front"), newId("tiny")];
+    await page.goto("/");
+    const panel = page.getByRole("region", { name: /newest results/i });
+    await expect(async () => {
+      // Other tests are importing at the same time, so send until ours is among the newest.
+      await send(scores(id, [5, 6, 7, 8, 9, Math.floor(Math.random() * 10)], 10 + Math.ceil(Math.random() * 1000)));
+      await send(scores(tiny, [5], 10 + Math.ceil(Math.random() * 1000)));
+      await page.reload();
+      await expect(panel.getByRole("link", { name: id })).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await expect(panel).not.toContainText(tiny);
+  });
+
   test("[UPX-10] a dropped connection is reported honestly", async ({ page }) => {
     await page.route("**/import", (route) => route.abort());
     await page.goto("/");
@@ -200,6 +221,17 @@ test.describe("test page", () => {
     await expect(page.locator(".stat-mean .delta")).toHaveText("▲ up 14.3");
     await page.waitForTimeout(3000);
     expect(new Set(await said()).size).toBe(1);
+  });
+
+  test("[DET-4] bars stay visible in high-contrast mode", async ({ browser }) => {
+    const id = newId();
+    await send(scores(id, [5, 5, 5, 5, 5]));
+    const page = await browser.newPage({ forcedColors: "active" });
+    await open(page, id);
+    const colours = await page.locator(".bar-fill").nth(5).evaluate((bar) => [getComputedStyle(bar).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+    expect(colours[0]).toBe("rgb(255, 201, 51)");
+    expect(colours[0]).not.toBe(colours[1]);
+    await page.close();
   });
 
   test("[DET-6] an unknown test says so, links back, and opens when results arrive", async ({ page }) => {

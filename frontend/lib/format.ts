@@ -11,8 +11,8 @@ export function whole(value: number): string {
   return value.toLocaleString("en-AU");
 }
 
-export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${whole(count)} ${count === 1 ? one : many}`;
+export function plural(count: number, word: string): string {
+  return `${whole(count)} ${word}${count === 1 ? "" : "s"}`;
 }
 
 /** "up 0.4", "down 1.2" or "steady" */
@@ -36,5 +36,9 @@ export const SMALL_GROUP = 5;
 
 export const testPath = (testId: string) => `/tests/${encodeURIComponent(testId)}`;
 
-/** Number order for numbers, so test 9 comes before test 10. */
-export const byTestId = new Intl.Collator("en", { numeric: true }).compare;
+/** Places something between two scores on a 0% to 100% scale. */
+export const span = (from: number, to: number) => ({ left: `${from}%`, right: `${100 - to}%` });
+
+const collator = new Intl.Collator("en", { numeric: true });
+/** Sorts tests in number order, so test 9 comes before test 10. */
+export const byTestId = (a: { test_id: string }, b: { test_id: string }) => collator.compare(a.test_id, b.test_id);

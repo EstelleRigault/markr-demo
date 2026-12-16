@@ -1,10 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { get, newId, scores, send } from "./helpers";
-
-const root = new URL("..", import.meta.url).pathname;
-const project = process.env.COMPOSE_PROJECT || "markr-verify";
-const compose = (...args: string[]) => execFileSync("docker", ["compose", "-p", project, ...args], { cwd: root, stdio: "pipe" });
+import { compose, get, newId, scores, send } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 

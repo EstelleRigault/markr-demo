@@ -202,6 +202,10 @@ Builds on the `UPL` requirements in section 2.5, which still all apply.
 - [x] **UPX-10** If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again.
 - [x] **UPX-11** List the uploads made since the page was opened, with file name, time, result and record count.
 
+**On the way in**
+
+- [x] **UPX-12** The brief makes this the front page, so show the newest live results here with links to their dashboards. Leave out groups under five.
+
 ### 2.15 Our addition: a fast, useful tests page
 
 - [x] **LSX-1** Show the list first, with everything else loading afterwards. Nothing extra may delay it.
@@ -249,6 +253,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 - [x] **ROB-7** The website works from any address, not only `localhost`, including from inside another container.
 - [x] **ROB-8** Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks.
 - [x] **ROB-9** The README covers likely problems, such as a port in use, and how to reset.
+- [x] **ROB-10** GitHub runs every check on a clean Linux machine after each push.
 
 ## 3. Decisions
 
@@ -289,6 +294,8 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 | D19 | Reject marks that aren't whole numbers, are negative, or exceed the available marks. Reject zero available marks. One bad record rejects the whole document, and the error says which record and why. | They can't produce a valid percentage, and the brief warns that partly accepted documents cause confusion | Agreed |
 | D20 | Reject the wrong `Content-Type` with `400` | The brief says `400` for any kind of failure | Agreed |
 | D32 | Reject a document with no results in it | It's missing the most important bit, and reporting success would hide a fault | Proposed |
+| D33 | Read each document into memory, with a 20 MB limit (`MAX_UPLOAD_MB` changes it) | Much simpler than reading it in pieces. The sample is under 0.2 MB, so this leaves plenty of room | Proposed |
+| D34 | Leave groups under five out of `GET /tests/overview` in the API | The browser never receives them, so no page has to remember to hide them | Proposed |
 
 ### Checking the summary marks
 
@@ -453,3 +460,5 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | D16 and D17 agreed. Bulk upload considered and left out for now (D27). |
 | 16 Dec 2026 | Alex approved the full build, so earlier Proposed decisions are now Agreed. Added the tests page, live dashboard and robust setup (sections 2.15-2.17, D28-D31). |
 | 16 Dec 2026 | Built end to end. Updated the technical plan to match, and added D32. |
+| 16 Dec 2026 | Reviewed it as a sceptic would. Added live results to the front page (UPX-12), automatic checks on GitHub (ROB-10) and high-contrast support. Fixed the connection after an oversized file. |
+| 16 Dec 2026 | Simplified the code after a review for maintainability: smaller import steps and parser, one list request for the tests page, small groups filtered by the API (D34), and a 20 MB upload limit (D33). |

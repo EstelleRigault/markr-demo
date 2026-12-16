@@ -1,11 +1,10 @@
 import type { Highlight } from "@/components/histogram";
-import { percent, plural, round } from "./format";
+import { percent, plural, round, whole } from "./format";
 import type { Aggregate } from "./types";
 
 export type StatKey = keyof Aggregate;
 
 interface Stat {
-  key: StatKey;
   label: string;
   /** The short name from the data, shown small beside the label. */
   code?: string;
@@ -13,14 +12,14 @@ interface Stat {
 }
 
 export const stats: Record<StatKey, Stat> = {
-  mean: { key: "mean", label: "Mean", show: percent },
-  count: { key: "count", label: "Count", show: (value) => Math.round(value).toLocaleString("en-AU") },
-  min: { key: "min", label: "Minimum", code: "min", show: percent },
-  p25: { key: "p25", label: "Lower quartile", code: "p25", show: percent },
-  p50: { key: "p50", label: "Median", code: "p50", show: percent },
-  p75: { key: "p75", label: "Upper quartile", code: "p75", show: percent },
-  max: { key: "max", label: "Maximum", code: "max", show: percent },
-  stddev: { key: "stddev", label: "Standard deviation", code: "stddev", show: percent },
+  mean: { label: "Mean", show: percent },
+  count: { label: "Count", show: (value) => whole(Math.round(value)) },
+  min: { label: "Minimum", code: "min", show: percent },
+  p25: { label: "Lower quartile", code: "p25", show: percent },
+  p50: { label: "Median", code: "p50", show: percent },
+  p75: { label: "Upper quartile", code: "p75", show: percent },
+  max: { label: "Maximum", code: "max", show: percent },
+  stddev: { label: "Standard deviation", code: "stddev", show: percent },
 };
 
 interface Explanation {
@@ -30,10 +29,16 @@ interface Explanation {
   highlight: Highlight;
 }
 
+/** One standard deviation either side of the average, kept on the scale. */
+export function typicalSpread({ mean, stddev }: Aggregate) {
+  return { low: Math.max(0, mean - stddev), high: Math.min(100, mean + stddev) };
+}
+
+export const middleHalf = (a: Aggregate) => `Middle half scored between ${percent(a.p25)} and ${percent(a.p75)}`;
+
 /** Says what each number means, using this test's own results. */
 export function explain(a: Aggregate): Explanation[] {
-  const low = Math.max(0, a.mean - a.stddev);
-  const high = Math.min(100, a.mean + a.stddev);
+  const { low, high } = typicalSpread(a);
   const skew = a.mean - a.p50;
   return [
     {

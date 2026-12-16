@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-120 requirements: 102 passed by automated tests, 13 checked by hand, 5 to do, 0 failing, 0 not covered.
+122 requirements: 103 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -10,7 +10,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 |---|---|---|---|
 | IMP-1 | Accept XML sent with `Content-Type: text/xml+markr`. | Passed | Test: imports results over plain HTTP and reports how many<br>Test: rejects other content types |
 | IMP-2 | On success, return `200` with the number of records imported, such as `{"imported": 2}`. | Passed | Test: imports results over plain HTTP and reports how many |
-| IMP-3 | On any kind of failure, return `400` with a message, such as `{"error": "Invalid XML format"}`. | Passed | Test: rejects a whole document when one record has no student number<br>Test: rejects a whole document when one record has a blank student number<br>Test: rejects a whole document when one record has no test ID<br>Test: rejects a whole document when one record has no marks obtained<br>Test: rejects a whole document when one record has no marks available<br>Test: rejects a whole document when one record has no summary<br>Test: rejects a whole document when one record has more marks than possible<br>Test: rejects a whole document when one record has negative marks<br>Test: rejects a whole document when one record has part marks<br>Test: rejects a whole document when one record has zero marks available<br>Test: rejects broken XML and other documents with a 400 and a reason<br>Test: rejects other content types<br>Test: the API outlives its database and recovers by itself |
+| IMP-3 | On any kind of failure, return `400` with a message, such as `{"error": "Invalid XML format"}`. | Passed | Test: rejects a whole document when one record has no student number<br>Test: rejects a whole document when one record has a blank student number<br>Test: rejects a whole document when one record has no test ID<br>Test: rejects a whole document when one record has no marks obtained<br>Test: rejects a whole document when one record has no marks available<br>Test: rejects a whole document when one record has no summary<br>Test: rejects a whole document when one record has more marks than possible<br>Test: rejects a whole document when one record has negative marks<br>Test: rejects a whole document when one record has part marks<br>Test: rejects a whole document when one record has zero marks available<br>Test: rejects broken XML and other documents with a 400 and a reason<br>Test: rejects other content types<br>Test: refuses an oversized document, and still answers the sender's next request<br>Test: the API outlives its database and recovers by itself |
 | IMP-4 | If a document is missing important information, reject all of it and save nothing. | Passed | Test: rejects a whole document when one record has no student number<br>Test: rejects a whole document when one record has a blank student number<br>Test: rejects a whole document when one record has no test ID<br>Test: rejects a whole document when one record has no marks obtained<br>Test: rejects a whole document when one record has no marks available<br>Test: rejects a whole document when one record has no summary<br>Test: rejects a whole document when one record has more marks than possible<br>Test: rejects a whole document when one record has negative marks<br>Test: rejects a whole document when one record has part marks<br>Test: rejects a whole document when one record has zero marks available |
 | IMP-5 | If a student appears more than once for a test, keep their highest score. Only valid scores count: impossible marks are rejected before this step (D19). | Passed | Test: the sample file gives the results we worked out separately<br>Test: keeps the highest score, whichever order scans arrive in<br>Test: student numbers keep their leading zeros |
 | IMP-6 | If a rescan reports different available marks, keep the highest. | Passed | Test: keeps the highest available marks across rescans |
@@ -57,7 +57,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | UPL-3 | "Upload" button that can't send an empty request. | Passed | Test: has a heading, labelled picker, instructions and a link to tests<br>Test: an empty file can't be sent |
 | UPL-4 | Send the file to `/import` with `Content-Type: text/xml+markr`. | Passed | Test: a good file is reported politely |
 | UPL-5 | On success, show a polite status announcement with the number of records imported. | Passed | Test: a good file is reported politely |
-| UPL-6 | On failure, show an attention-grabbing alert explaining what went wrong. | Passed | Test: a bad file raises an alert and can be retried |
+| UPL-6 | On failure, show an attention-grabbing alert explaining what went wrong. | Passed | Test: a bad file raises an alert and can be retried<br>Test: a file that's too big gets a clear reason, not a lost connection |
 | UPL-7 | Keep success and failure in separate channels, so screen readers announce a failure as a problem. | Passed | Test: a good file is reported politely<br>Test: a bad file raises an alert and can be retried |
 | UPL-8 | Link to the tests page. | Passed | Test: has a heading, labelled picker, instructions and a link to tests |
 
@@ -77,7 +77,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DET-1 | Heading that contains the `test_id`. | Passed | Test: shows all eight statistics, each named by its label |
 | DET-2 | All eight statistics, each tied to its label in code, so a screen reader reads them together. | Passed | Test: shows all eight statistics, each named by its label<br>Test: every page passes in the dark theme<br>Test: every page passes in the light theme |
 | DET-3 | Histogram with an accessible name. | Passed | Test: the histogram is named and every bar describes itself<br>Test: every page passes in the dark theme<br>Test: every page passes in the light theme |
-| DET-4 | Each bar is a real page element (SVG or HTML), not a picture or canvas. | Passed | Test: the histogram is named and every bar describes itself |
+| DET-4 | Each bar is a real page element (SVG or HTML), not a picture or canvas. | Passed | Test: the histogram is named and every bar describes itself<br>Test: bars stay visible in high-contrast mode |
 | DET-5 | Each bar describes its score range and number of students to a screen reader. | Passed | Test: the histogram is named and every bar describes itself |
 | DET-6 | "Not found" state for an unknown test, with a link back to `/tests`. | Passed | Test: an unknown test says so, links back, and opens when results arrive |
 | DET-7 | Show newly imported results within 10 seconds, without a manual refresh. | Passed | Test: updates itself, speaks once, and is silent before that |
@@ -91,7 +91,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
 | OPS-1 | Statistics are fast enough that the bars don't visibly stutter during live updates. | Passed | Test: a dashboard that's up to date gets a tiny reply<br>Test: warns about small groups, and about a lost connection<br>`./measure.sh`: 25 ms after new results with 200,000 students, and 1 ms otherwise. |
-| OPS-2 | Consider security. The brief raises it without details. *(Implied)* | Passed | Test: never expands XML entities, which attackers use to read files or use up memory<br>Test: treats awkward IDs as plain text |
+| OPS-2 | Consider security. The brief raises it without details. *(Implied)* | Passed | Test: never expands XML entities, which attackers use to read files or use up memory<br>Test: refuses an oversized document, and still answers the sender's next request<br>Test: treats awkward IDs as plain text |
 | OPS-3 | Consider metrics. The brief raises them without details. *(Implied)* | Passed | Test: publishes metrics, including the summary check |
 
 ## 2.9 Running it
@@ -164,9 +164,10 @@ Written by `./verify.sh`. Don't edit it by hand.
 | UPX-6 | Show a running timer. Screen readers don't hear it tick. | Passed | Test: a slow upload shows its stage and a silent timer, and can't be sent twice |
 | UPX-7 | Prevent the same upload being sent twice by accident. | Passed | Test: a slow upload shows its stage and a silent timer, and can't be sent twice |
 | UPX-8 | Success shows the records imported, time taken, links to the affected tests, and "Upload another file". | Passed | Test: a good file is reported politely |
-| UPX-9 | Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry. | Passed | Test: a bad file raises an alert and can be retried |
+| UPX-9 | Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry. | Passed | Test: a bad file raises an alert and can be retried<br>Test: a file that's too big gets a clear reason, not a lost connection |
 | UPX-10 | If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again. | Passed | Test: a dropped connection is reported honestly |
 | UPX-11 | List the uploads made since the page was opened, with file name, time, result and record count. | Passed | Test: a good file is reported politely |
+| UPX-12 | The brief makes this the front page, so show the newest live results here with links to their dashboards. Leave out groups under five. | Passed | Test: results for a group small enough to identify someone stay off the overview<br>Test: shows the newest live results, but not for groups small enough to identify someone |
 
 ## 2.15 Our addition: a fast, useful tests page
 
@@ -208,3 +209,4 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ROB-7 | The website works from any address, not only `localhost`, including from inside another container. | Passed | Test: the website works from another address, and from inside another container |
 | ROB-8 | Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks. | Passed | Test: accepts harmless variations in how a document is sent |
 | ROB-9 | The README covers likely problems, such as a port in use, and how to reset. | Checked by hand | In the README. |
+| ROB-10 | GitHub runs every check on a clean Linux machine after each push. | Checked by hand | The Verify workflow in `.github/workflows/verify.yml`. |

@@ -4,25 +4,27 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { percent, plural } from "./format";
 import { usePolling } from "./hooks";
-import type { Bin, LiveTest } from "./types";
+import type { LiveTest } from "./types";
 
 const POLL_MS = 2000;
 const ANNOUNCE_GAP_MS = 12000;
 
+/** The latest update, with the numbers from just before it so views can show what moved. */
 export interface Change {
   key: string;
-  at: Date;
+  newStudents: number;
+  previous: LiveTest;
+}
+
+/** What has arrived since we last told screen readers. */
+interface News {
   newStudents: number;
   raised: number;
   scans: number;
-  meanDelta: number;
-  binsBefore: Bin[];
 }
 
-type Pending = Pick<Change, "newStudents" | "raised" | "scans">;
-
 /** One short sentence for screen readers. */
-function announce(pending: Pending, test: LiveTest): string {
+function announce(pending: News, test: LiveTest): string {
   const now = `${plural(test.aggregate.count, "student")} so far, mean ${percent(test.aggregate.mean)}.`;
   if (pending.newStudents > 0) return `${plural(pending.newStudents, "new result")}. ${now}`;
   if (pending.raised > 0) return `${plural(pending.raised, "mark")} raised by rescans. ${now}`;
@@ -39,7 +41,7 @@ export function useLiveTest(initial: LiveTest) {
   const [announcement, setAnnouncement] = useState("");
 
   const held = useRef(initial);
-  const pending = useRef<Pending | null>(null);
+  const pending = useRef<News | null>(null);
   const lastSpoken = useRef(0);
   const speakTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -49,7 +51,7 @@ export function useLiveTest(initial: LiveTest) {
     return () => clearTimeout(speakTimer.current);
   }, []);
 
-  function speakSoon(news: Pending) {
+  function speakSoon(news: News) {
     const waiting = pending.current;
     pending.current = {
       newStudents: (waiting?.newStudents ?? 0) + news.newStudents,
@@ -87,13 +89,7 @@ export function useLiveTest(initial: LiveTest) {
         };
         held.current = next;
         setTest(next);
-        setChange({
-          ...news,
-          key: next.version,
-          at: new Date(),
-          meanDelta: next.aggregate.mean - previous.aggregate.mean,
-          binsBefore: previous.histogram.bins,
-        });
+        setChange({ key: next.version, newStudents: news.newStudents, previous });
         speakSoon(news);
       }
       setConnected(true);

@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Snapshot } from "./types";
+
+const ROLL_MS = 900;
 
 /** True when the visitor has asked their device for less movement. */
 export function useReducedMotion(): boolean {
@@ -47,8 +50,18 @@ export function usePolling(task: (signal: AbortSignal) => Promise<void>, everyMs
   }, [everyMs, startNow]);
 }
 
+/** The most recently updated tests. The API leaves out groups small enough to identify someone. */
+export function useRecentTests(limit: number, initial: Snapshot[] | null = null): Snapshot[] | null {
+  const [tests, setTests] = useState(initial);
+  usePolling(async (signal) => {
+    const response = await fetch(`/api/tests/overview?limit=${limit}`, { cache: "no-store", signal });
+    if (response.ok) setTests((await response.json()).tests);
+  }, 4000, initial === null);
+  return tests;
+}
+
 /** A number that rolls to its new value. It never animates on first load. */
-export function useRolling(target: number, ms = 900): number {
+export function useRolling(target: number): number {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(target);
   const current = useRef(target);
@@ -63,13 +76,13 @@ export function useRolling(target: number, ms = 900): number {
     }
     const start = performance.now();
     let frame = requestAnimationFrame(function step(now) {
-      const progress = Math.min(1, (now - start) / ms);
+      const progress = Math.min(1, (now - start) / ROLL_MS);
       current.current = progress === 1 ? target : from + (target - from) * (1 - (1 - progress) ** 3);
       setShown(current.current);
       if (progress < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target, ms, reduced]);
+  }, [target, reduced]);
 
   return shown;
 }

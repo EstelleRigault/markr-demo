@@ -40,20 +40,20 @@ export function LatestView({ test, change }: { test: LiveTest; change: Change | 
   );
 }
 
-const WIDTH = 600;
-const HEIGHT = 320;
-
 /** The average after each delivery, like the swing line on election night. */
 function Swing({ activity }: { activity: Activity[] }) {
   const means = activity.map((item) => item.mean);
-  const middle = (Math.min(...means) + Math.max(...means)) / 2;
+  const lowest = Math.min(...means);
+  const highest = Math.max(...means);
+  const middle = (lowest + highest) / 2;
   // Never zoom in so far that a tiny wobble looks like a landslide.
-  const reach = Math.max(2.5, ((Math.max(...means) - Math.min(...means)) / 2) * 1.25);
+  const reach = Math.max(2.5, ((highest - lowest) / 2) * 1.25);
   const low = Math.max(0, middle - reach);
   const high = Math.min(100, middle + reach);
-  const y = (value: number) => HEIGHT - ((value - low) / (high - low)) * HEIGHT;
-  const x = (i: number) => (activity.length === 1 ? WIDTH : (i / (activity.length - 1)) * WIDTH);
-  const points = means.map((value, i) => `${x(i).toFixed(1)},${y(value).toFixed(1)}`);
+  // Both directions run from 0 to 100, and the drawing stretches to fill its space.
+  const y = (value: number) => 100 - ((value - low) / (high - low)) * 100;
+  const x = (i: number) => (activity.length === 1 ? 100 : (i / (activity.length - 1)) * 100);
+  const points = means.map((value, i) => `${x(i).toFixed(2)},${y(value).toFixed(2)}`);
   const last = activity.at(-1)!;
   const first = activity[0]!;
 
@@ -61,15 +61,15 @@ function Swing({ activity }: { activity: Activity[] }) {
     <figure className="swing">
       <div className="swing-plot">
         {[high, middle, low].map((value) => (
-          <span key={value} className="swing-line" aria-hidden="true" style={{ top: `${(y(value) / HEIGHT) * 100}%` }}>
+          <span key={value} className="swing-line" aria-hidden="true" style={{ top: `${y(value)}%` }}>
             {percent(value)}
           </span>
         ))}
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img"
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
           aria-label={`Average went from ${percent(first.mean)} to ${percent(last.mean)} over ${plural(activity.length, "update")}`}>
           <polyline points={points.length === 1 ? `0,${y(last.mean)} ${points[0]}` : points.join(" ")} />
         </svg>
-        <i className="swing-now" aria-hidden="true" key={last.id} style={{ top: `${(y(last.mean) / HEIGHT) * 100}%` }}>
+        <i className="swing-now" aria-hidden="true" key={last.id} style={{ top: `${y(last.mean)}%` }}>
           <b>{percent(last.mean)}</b>
         </i>
       </div>

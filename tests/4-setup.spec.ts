@@ -1,11 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { answers, doc, newId, paper, scores, send } from "./helpers";
-
-const root = new URL("..", import.meta.url).pathname;
-const project = process.env.COMPOSE_PROJECT || "markr-verify";
-const compose = (...args: string[]) => execFileSync("docker", ["compose", "-p", project, ...args], { cwd: root, encoding: "utf8" });
+import { answers, compose, doc, newId, paper, root, scores, send } from "./helpers";
+import { API, WEB } from "./playwright.config";
 
 test("[RUN-1] [RUN-2] [RUN-3] [RUN-4] [ROB-1] [ROB-4] [ROB-5] Compose uses the brief's ports and needs nothing from the host", () => {
   const env = { PATH: process.env.PATH, HOME: process.env.HOME };
@@ -35,7 +32,7 @@ test("[ROB-7] the website works from another address, and from inside another co
   const id = newId();
   await send(scores(id, [5]));
   const page = await browser.newPage();
-  await page.goto(`${process.env.WEB_URL || "http://localhost:3001"}/tests/${id}`.replace("localhost", "127.0.0.1"));
+  await page.goto(`${WEB}/tests/${id}`.replace("localhost", "127.0.0.1"));
   await send(scores(id, [5, 6]));
   await expect(page.getByRole("group", { name: /count/i })).toContainText("2");
   await page.close();
@@ -46,7 +43,7 @@ test("[CHK-5] [REV-6] logs mention differences but never student details", async
   const id = newId("log");
   await send(doc(paper({ test: id, student: "55501234", last: "Secretname", obtained: 9, extra: answers(6, 10) })));
   await send(doc(paper({ test: id, student: "55501234", last: "Secretname", obtained: 99 })));
-  await fetch(`${process.env.API_URL || "http://localhost:4568"}/scans/search`, {
+  await fetch(`${API}/scans/search`, {
     method: "POST",
     headers: { Authorization: "Bearer vicumbria-demo", "Content-Type": "application/json" },
     body: JSON.stringify({ query: "55501234" }),

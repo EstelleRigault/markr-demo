@@ -1,6 +1,13 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { API } from "./playwright.config";
+
+export const root = new URL("..", import.meta.url).pathname;
+
+/** Runs a Docker Compose command against the copy being tested. */
+export const compose = (...args: string[]) =>
+  execFileSync("docker", ["compose", "-p", process.env.COMPOSE_PROJECT || "markr-verify", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" });
 
 export const sample = readFileSync(new URL("./fixtures/sample_results.xml", import.meta.url));
 
