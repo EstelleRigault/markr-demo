@@ -347,6 +347,7 @@ The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility
 |---|---|---|---|
 | D26 | A feature-rich upload page with instructions, drag and drop, live status and a timer | Officials need to know exactly what is happening to their results | Agreed |
 | D27 | One file at a time, with no bulk upload for now | One file can already hold any number of results, and the machines send theirs automatically. Each file gets one clear answer. | Agreed |
+| D47 | Rewrite the README for people: the two user groups first, then the same four points as the video. The exact endorsement line sits under the ASCII art | Alex's call. Reviewers are busy, and the README should sound like a person | Agreed |
 | D46 | Wait at least 30 seconds between spoken updates, up from 12 on test pages and 10 in the Tally Room. The first is still said straight away | Alex's feedback. Someone staying on a busy page shouldn't be bombarded | Agreed |
 | D45 | Show where a broken file went wrong, but don't repair it. The README says how a repair would work in production | A wrong guess in an exam result is worse than a rejection, and the brief says to reject the whole document. Promising a repair on the page would be pretending | Agreed |
 
@@ -509,3 +510,4 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | The upload page shows where broken XML went wrong (UPX-13, D45), and the README covers repairing files in production, at Alex's request. |
 | 16 Dec 2026 | Rewrote what screen readers hear (ACC-5) and slowed spoken updates to every 30 seconds (ACC-6, D46), at Alex's request. Fixed the missing shaded bubble on Explain while presenting. |
 | 16 Dec 2026 | Checked every page with no results, because reviewers start empty. Fixed the stretched button on the empty Tally Room, gave Review its own empty message, and made the README lead with your own data and show how to clear the demo. |
+| 16 Dec 2026 | Rewrote the README at Alex's request: much shorter, the two user groups made explicit, and new pictures of both modes and themes (D47). |
