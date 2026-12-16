@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-127 requirements: 108 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
+128 requirements: 109 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -193,7 +193,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DSH-9 | A plain-English description for every statistic, using the test's real numbers, such as "Half of students scored between 40% and 60%". | Passed | Test: Explain describes each number and calls percentiles by their right name<br>Test: Explain makes sense when scores reach 0% and 100% |
 | DSH-10 | Show the average, middle half and spread on the histogram itself. | Passed | Test: the histogram is named and every bar describes itself |
 | DSH-11 | Call p25, p50 and p75 percentiles, not confidence intervals. They describe where students scored, not how certain we are. | Passed | Test: Explain describes each number and calls percentiles by their right name |
-| DSH-12 | An optional demo mode sends made-up results for several tests through the real `/import`. It never runs by default, so automated tests start with an empty system. | Passed | Test: a new system has no tests, and says so with a 200 |
+| DSH-12 | An optional demo mode sends made-up results for 48 tests through the real `/import`. It never runs by default, so automated tests start with an empty system. | Passed | Test: a new system has no tests, and says so with a 200 |
 
 ## 2.17 Our addition: a setup that survives other people's computers
 
@@ -216,7 +216,8 @@ Written by `./verify.sh`. Don't edit it by hand.
 |---|---|---|---|
 | TAL-1 | Show the results in so far, how many arrived in the last minute, and the number of tests. | Passed | Test: the Tally Room explains that it's empty<br>Test: the tally counts everything, but lists no group small enough to identify someone<br>Test: shows the totals and a row for each test, newest first |
 | TAL-2 | A row for each of the most recently updated tests, newest first, with students, new results, spread and average. Each row opens that test. | Passed | Test: shows the totals and a row for each test, newest first<br>Test: presenter mode carries on into a test, and back again |
-| TAL-3 | Update every 10 seconds, with arrivals grouped together, so there's time to read the board. Rows with new results light up and slide to the top. The order holds still while someone is choosing a row, or when they ask it to. The numbers keep updating. | Passed | Test: rows hold still while someone is choosing, but their numbers keep updating |
+| TAL-3 | Update every 10 seconds, with arrivals grouped together, so there's time to read the board. Rows with new results light up and slide to the top. The order holds still while someone is choosing a row. The numbers keep updating. | Passed | Test: rows hold still while someone is choosing, but their numbers keep updating |
 | TAL-4 | The API leaves groups under five out of the rows. They still count in the totals. | Passed | Test: the tally counts everything, but lists no group small enough to identify someone |
 | TAL-5 | Presenter mode, which carries on when opening a test and coming back. | Passed | Test: presenter mode carries on into a test, and back again |
 | TAL-6 | Screen readers hear one short, grouped sentence when results arrive, and nothing on first load. | Passed | Test: shows the totals and a row for each test, newest first |
+| TAL-7 | Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused. | Passed | Test: the full list comes in pages, in number order, without repeats or gaps<br>Test: the full list is paged, stays in order, and turns its own pages when presenting |

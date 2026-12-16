@@ -18,8 +18,17 @@ export function useReducedMotion(): boolean {
   );
 }
 
-/** Runs a task, waits, then runs it again. Also runs straight away when a hidden tab comes back. */
-export function usePolling(task: (signal: AbortSignal) => Promise<void>, everyMs: number, startNow = false): void {
+/**
+ * Runs a task, waits, then runs it again. Also runs straight away when a hidden tab
+ * comes back, or when `restartOn` changes.
+ */
+export function usePolling(
+  task: (signal: AbortSignal) => Promise<void>,
+  everyMs: number,
+  startNow = false,
+  restartOn: unknown = null,
+): void {
+  const started = useRef(false);
   const latest = useRef(task);
   useEffect(() => {
     latest.current = task;
@@ -40,26 +49,27 @@ export function usePolling(task: (signal: AbortSignal) => Promise<void>, everyMs
     const onVisible = () => {
       if (!document.hidden) void run();
     };
-    timer = setTimeout(run, startNow ? 0 : everyMs);
+    timer = setTimeout(run, startNow || started.current ? 0 : everyMs);
+    started.current = true;
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop.abort();
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [everyMs, startNow]);
+  }, [everyMs, startNow, restartOn]);
 }
 
-/** Overall totals and the newest results. The API leaves out groups small enough to identify someone. */
-export function useTally(limit: number, initial: Tally | null = null) {
+/** Overall totals and some tests. Without a page, that's the ones with the newest results. */
+export function useTally(limit: number, page: number | null = null, initial: Tally | null = null) {
   const [tally, setTally] = useState(initial);
   const [connected, setConnected] = useState(true);
   usePolling(async (signal) => {
-    const response = await fetch(`/api/tally?limit=${limit}`, { cache: "no-store", signal }).catch(() => null);
+    const response = await fetch(`/api/tally?limit=${limit}${page ? `&page=${page}` : ""}`, { cache: "no-store", signal }).catch(() => null);
     if (signal.aborted && !response) return;
     setConnected(response?.ok ?? false);
     if (response?.ok) setTally(await response.json());
-  }, TALLY_SECONDS * 1000, initial === null);
+  }, TALLY_SECONDS * 1000, initial === null, page);
   return { tally, connected };
 }
 

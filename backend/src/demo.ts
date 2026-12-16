@@ -20,14 +20,20 @@ interface Exam {
   students: number;
 }
 
-const exams: Exam[] = [
-  { id: "2031", marks: 40, ability: 0.63, spread: 0.17, weight: 6, target: 2400, students: 0 },
-  { id: "2032", marks: 25, ability: 0.48, spread: 0.14, weight: 2, target: 900, students: 0 },
-  { id: "2033", marks: 50, ability: 0.72, spread: 0.12, weight: 2, target: 900, students: 0 },
-  { id: "2034", marks: 20, ability: 0.55, spread: 0.23, weight: 2, target: 700, students: 0 },
-  { id: "2035", marks: 60, ability: 0.39, spread: 0.15, weight: 1, target: 500, students: 0 },
-  { id: "2036", marks: 30, ability: 0.81, spread: 0.11, weight: 1, target: 500, students: 0 },
-];
+// A whole exam season. Fixed sums give each test its own difficulty and size, the same on every run.
+const exams: Exam[] = Array.from({ length: 48 }, (_, i) => {
+  const vary = (step: number) => (i * step) % 1; // spreads tests evenly between 0 and 1
+  const weight = i === 0 ? 6 : 1 + Math.floor(vary(0.382) * 4);
+  return {
+    id: String(2031 + i),
+    marks: [40, 25, 50, 20, 60, 30][i % 6]!,
+    ability: 0.4 + 0.42 * ((0.55 + vary(0.618)) % 1),
+    spread: 0.11 + 0.12 * vary(0.27),
+    weight,
+    target: weight * 400,
+    students: 0,
+  };
+});
 
 const first = ["Ada", "Bram", "Cleo", "Dev", "Esi", "Finn", "Gus", "Hana", "Ivo", "June", "Kai", "Lena", "Milo", "Nia"];
 const last = ["Abbott", "Banerjee", "Costa", "Dunn", "Egan", "Farah", "Grieve", "Huang", "Iqbal", "Jansen", "Kaur", "Lowe"];
@@ -92,7 +98,9 @@ for (;;) {
   const open = exams.filter((exam) => exam.students < exam.target);
   if (open.length === 0) break;
   await sleep(PAUSE_MS * (0.5 + Math.random()));
-  const exam = pick(open.flatMap((item) => Array<Exam>(item.weight).fill(item)));
-  await send(batch(exam, between(4, 18)));
+  // Sometimes two machines deliver at once.
+  const weighted = open.flatMap((exam) => Array<Exam>(exam.weight).fill(exam));
+  const chosen = new Set(Array.from({ length: between(1, 2) }, () => pick(weighted)));
+  await Promise.all([...chosen].map((exam) => send(batch(exam, between(4, 18)))));
 }
 console.log("demo: all papers are in");

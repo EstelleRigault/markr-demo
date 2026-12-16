@@ -190,9 +190,23 @@ test("[TAL-1] [TAL-4] the tally counts everything, but lists no group small enou
   const small = await tally();
   expect(small.results).toBeGreaterThanOrEqual(before.results + 4);
   expect(small.last_minute).toBeGreaterThanOrEqual(4);
-  expect(small.latest.map((t: any) => t.test_id)).not.toContain(id);
+  expect(small.board.map((t: any) => t.test_id)).not.toContain(id);
   await send(scores(id, [5, 6, 7, 8, 9]));
-  expect((await tally()).latest).toContainEqual(expect.objectContaining({ test_id: id, last_minute: 5, aggregate: expect.objectContaining({ count: 5, mean: 70 }) }));
+  expect((await tally()).board).toContainEqual(expect.objectContaining({ test_id: id, last_minute: 5, aggregate: expect.objectContaining({ count: 5, mean: 70 }) }));
+});
+
+test("[TAL-7] the full list comes in pages, in number order, without repeats or gaps", async () => {
+  const page = async (n: number) => (await get(`/tally?limit=3&page=${n}`)).body;
+  const stem = String(Date.now()).slice(-7); // longer than other test IDs, so these stay together
+  for (const id of [`9${stem}`, `10${stem}`, `11${stem}`]) await send(scores(id, [5, 6, 7, 8, 9]));
+  await expect(async () => {
+    const { listed } = await page(1);
+    const pages = await Promise.all(Array.from({ length: Math.ceil(listed / 3) }, (_, i) => page(i + 1)));
+    const ids = pages.flatMap((p) => p.board.map((t: any) => t.test_id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.filter((id) => id.endsWith(stem))).toEqual([`9${stem}`, `10${stem}`, `11${stem}`]);
+  }).toPass();
+  expect((await page(99999)).board).toEqual([]);
 });
 
 test("[OPS-3] [CHK-6] publishes metrics, including the summary check", async () => {

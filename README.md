@@ -21,7 +21,7 @@ The first run takes a few minutes to build. Then open:
 - **Website:** http://localhost:3000
 - **API:** http://localhost:4567
 
-It starts empty. Upload [`tests/fixtures/sample_results.xml`](tests/fixtures/sample_results.xml), or **see it come alive** with made-up results arriving every few seconds:
+It starts empty. Upload [`tests/fixtures/sample_results.xml`](tests/fixtures/sample_results.xml), or **see it come alive** with made-up results for 48 tests arriving every few seconds:
 
 ```bash
 docker compose --profile demo up

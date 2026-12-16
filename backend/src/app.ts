@@ -108,9 +108,11 @@ export function buildApp(store: Store) {
     return { ...snapshot, activity: await store.activity(snapshot.test_id) };
   });
 
-  /** Overall totals and the most recently updated tests, for the Tally Room. */
-  app.get<{ Querystring: { limit?: string } }>("/tally", async (request) => {
-    return store.tally(Math.min(Math.max(Number(request.query.limit) || 10, 1), 50));
+  /** For the Tally Room: overall totals, with the newest tests or, with ?page=, part of the full list. */
+  app.get<{ Querystring: { limit?: string; page?: string } }>("/tally", async (request) => {
+    const limit = Math.min(Math.max(Math.trunc(Number(request.query.limit)) || 10, 1), 50);
+    const page = Math.min(Math.trunc(Number(request.query.page)) || 0, 100_000);
+    return store.tally(limit, page > 0 ? page : null);
   });
 
   app.get("/scans/summary", async () => ({ tests: await store.scanTotals() }));

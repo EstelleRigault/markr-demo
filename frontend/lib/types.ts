@@ -53,12 +53,15 @@ export interface TallyTest extends Snapshot {
   last_minute: number;
 }
 
-/** Every test together, and the ones with the newest results. */
+/** Every test together, then the tests on the board: one page of them all, or the newest when page is null. */
 export interface Tally {
   results: number;
   tests: number;
+  /** Tests with enough results to show without identifying anyone. */
+  listed: number;
   last_minute: number;
-  latest: TallyTest[];
+  page: number | null;
+  board: TallyTest[];
 }
 
 /** How often the Tally Room updates. Arrivals are grouped, so people have time to read the board. */

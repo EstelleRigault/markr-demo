@@ -341,7 +341,7 @@ test.describe("Tally Room", () => {
 
   /** Serves made-up totals, so other tests importing at the same time don't change the board. */
   async function serve(page: Page) {
-    const now = { results: 10, tests: 2, last_minute: 6, latest: [row("alpha", "1", 50), row("beta", "1", 60)] };
+    const now = { results: 10, tests: 2, last_minute: 6, listed: 2, page: null, board: [row("alpha", "1", 50), row("beta", "1", 60)] };
     await page.route("**/api/tally*", (route) => route.fulfill({ json: now }));
     await page.goto("/tally-room", { waitUntil: "networkidle" });
     await refresh(page);
@@ -356,7 +356,7 @@ test.describe("Tally Room", () => {
     await expect(page.getByRole("definition")).toHaveText(["10", "6", "2"]);
     await expect(board(page).getByRole("listitem").first()).toContainText("Test alpha5 students+3 in the last minuteAverage 50%");
     now.results = 400_010;
-    now.latest = [row("beta", "2", 62), row("alpha", "1", 50)];
+    now.board = [row("beta", "2", 62), row("alpha", "1", 50)];
     await refresh(page);
     await expect(board(page).getByRole("listitem").first()).toContainText("62%");
     await expect(page.getByRole("status")).toContainText("400,010 in so far.");
@@ -368,23 +368,43 @@ test.describe("Tally Room", () => {
     const now = await serve(page);
     const links = board(page).getByRole("listitem").getByRole("link");
     await links.first().hover();
-    now.latest = [row("beta", "2", 62), row("alpha", "1", 50)];
+    now.board = [row("beta", "2", 62), row("alpha", "1", 50)];
     await refresh(page);
     await expect(board(page)).toContainText("62%");
     await expect(links).toHaveText(["Test alpha", "Test beta"]);
     await page.mouse.move(0, 0);
     await expect(links).toHaveText(["Test beta", "Test alpha"]);
-    await page.getByRole("button", { name: "Hold order" }).click();
-    now.latest = [row("alpha", "2", 51), row("beta", "2", 62)];
-    await refresh(page);
-    await expect(board(page)).toContainText("51%");
-    await expect(links).toHaveText(["Test beta", "Test alpha"]);
+  });
+
+  test("[TAL-7] the full list is paged, stays in order, and turns its own pages when presenting", async ({ page }) => {
+    await send(scores(newId(), [5, 5, 5, 5, 5]));
+    const tests = Array.from({ length: 20 }, (_, i) => row(String(101 + i), "1", 50));
+    await page.route("**/api/tally*", (route) => {
+      const number = Number(new URL(route.request().url()).searchParams.get("page")) || null;
+      const board = number ? tests.slice((number - 1) * 8, number * 8) : tests.slice(-8).reverse();
+      return route.fulfill({ json: { results: 100, tests: 22, listed: 20, last_minute: 0, page: number, board } });
+    });
+    await page.goto("/tally-room", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "All tests" }).click();
+    const region = page.getByRole("region", { name: "All tests" });
+    const links = region.getByRole("listitem").getByRole("link");
+    await expect(links).toHaveText(tests.slice(0, 8).map((t) => `Test ${t.test_id}`));
+    await expect(region).toContainText("1 to 8 of 20");
+    await expect(region).toContainText("2 tests not shown, with fewer than five results");
+    await page.getByRole("button", { name: "Previous" }).click();
+    await expect(region).toContainText("17 to 20 of 20");
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(region).toContainText("1 to 8 of 20", { timeout: 15_000 });
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    await page.getByRole("button", { name: "Newest" }).click();
+    await expect(page.getByRole("region", { name: "Newest results first" }).getByRole("link").first()).toHaveText("Test 120");
   });
 
   test("[TAL-2] [TAL-5] presenter mode carries on into a test, and back again", async ({ page }) => {
     const id = newId("stage");
     await send(scores(id, [5, 6, 7, 8, 9]));
-    await page.route("**/api/tally*", (route) => route.fulfill({ json: { results: 5, tests: 1, last_minute: 0, latest: [row(id, "1", 70)] } }));
+    await page.route("**/api/tally*", (route) => route.fulfill({ json: { results: 5, tests: 1, last_minute: 0, listed: 1, page: null, board: [row(id, "1", 70)] } }));
     await page.goto("/tally-room", { waitUntil: "networkidle" });
     await refresh(page);
     await page.getByRole("button", { name: "Present" }).click();
@@ -479,6 +499,9 @@ test.describe("automated accessibility checks", () => {
       await checkAccessibility(page);
       await page.goto("/tally-room");
       await expect(page.getByRole("region", { name: "Newest results first" })).toBeVisible();
+      await checkAccessibility(page);
+      await page.getByRole("button", { name: "All tests" }).click();
+      await expect(page.getByRole("region", { name: "All tests" })).toBeVisible();
       await checkAccessibility(page);
       await open(page, id);
       for (const view of ["Live", "Latest", "Explain", "Compare"]) {

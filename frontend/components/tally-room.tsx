@@ -1,18 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { percent, plural, testPath, whole } from "@/lib/format";
 import { usePresenter, useReducedMotion, useRolling, useTally } from "@/lib/hooks";
 import { TALLY_ROWS, TALLY_SECONDS, type Tally, type TallyTest } from "@/lib/types";
 import { SpreadBar } from "./spread-bar";
 
-/** Every test on one board, with the newest results at the top. Each row opens that test. */
+/** Every test on one board: the newest results, or a page of the full list. Each row opens that test. */
 export function TallyRoom({ initial }: { initial: Tally }) {
-  const { tally, connected } = useTally(TALLY_ROWS, initial);
+  const [page, setPage] = useState<number | null>(null); // null shows the newest results
+  const [autoplay, setAutoplay] = useState(false);
+  const { tally, connected } = useTally(TALLY_ROWS, page, initial);
   const { presenting, present, stop } = usePresenter();
+  const reduced = useReducedMotion();
   const announcement = useAnnouncement(tally!);
-  const { results, tests, last_minute, latest } = tally!;
+  const { results, tests, listed, last_minute, board } = tally!;
+  const pages = Math.ceil(listed / TALLY_ROWS);
+  const turn = useCallback((by: number) => setPage((now) => ((now ?? 1) - 1 + by + pages) % pages + 1), [pages]);
+
+  // On the big screen, the full list turns its own pages so everyone sees every test.
+  const playing = presenting && autoplay && page !== null;
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => turn(1), TALLY_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [playing, page, turn]);
 
   return (
     <div className="dashboard">
@@ -26,7 +39,18 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           <span className="muted">Updates every {TALLY_SECONDS} seconds</span>
         </div>
         <div className="dash-controls">
-          <button type="button" className="quiet" onClick={presenting ? stop : present}>{presenting ? "Exit" : "Present"}</button>
+          <div className="switch" role="group" aria-label="Show">
+            <button type="button" aria-pressed={page === null} onClick={() => setPage(null)}>Newest</button>
+            <button type="button" aria-pressed={page !== null} onClick={() => setPage(page ?? 1)}>All tests</button>
+          </div>
+          {presenting && page !== null && (
+            <button type="button" className="quiet" onClick={() => setAutoplay(!autoplay)}>{playing ? "Pause" : "Play"}</button>
+          )}
+          {presenting ? (
+            <button type="button" className="quiet" onClick={stop}>Exit</button>
+          ) : (
+            <button type="button" className="quiet" onClick={() => { setAutoplay(!reduced); present(); }}>Present</button>
+          )}
         </div>
       </div>
 
@@ -39,8 +63,34 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           <Total label="In the last minute" value={last_minute} />
           <Total label="Tests" value={tests} />
         </dl>
-        {latest.length > 0 ? (
-          <Board latest={latest} total={tests} />
+        {listed > 0 ? (
+          <section className="board" aria-labelledby="board-heading">
+            <div className="board-head">
+              <h2 id="board-heading">{tally!.page === null ? "Newest results first" : "All tests"}</h2>
+              {page !== null && tally!.page !== null && (
+                <div className="board-pages">
+                  <span aria-live={playing ? "off" : "polite"}>
+                    {(tally!.page - 1) * TALLY_ROWS + 1} to {(tally!.page - 1) * TALLY_ROWS + board.length} of {whole(listed)}
+                  </span>
+                  <button type="button" className="quiet" onClick={() => turn(-1)}>Previous</button>
+                  <button type="button" className="quiet" onClick={() => turn(1)}>Next</button>
+                </div>
+              )}
+            </div>
+            <p className="board-row board-labels" aria-hidden="true">
+              <span>Test</span><span>Students</span><span>Last minute</span>
+              <span className="board-scale"><span>0%</span><span>Middle half of students</span><span>100%</span></span>
+              <span>Average</span>
+            </p>
+            {/* A new key for each page, so only rows that were already showing can slide or flash. */}
+            <Board key={tally!.page} tests={board} />
+            <p className="board-foot">
+              <Link href="/tests">{`Find one of all ${plural(tests, "test")}`}</Link>
+              {tests > listed && (
+                <span className="muted">{plural(tests - listed, "test")} not shown, with fewer than five results</span>
+              )}
+            </p>
+          </section>
         ) : (
           <div className="empty">
             <p className="lede">
@@ -67,50 +117,29 @@ function Total({ label, value }: { label: string; value: number }) {
   );
 }
 
-function Board({ latest, total }: { latest: TallyTest[]; total: number }) {
+function Board({ tests }: { tests: TallyTest[] }) {
   // Rows stay put while someone is choosing one, so it can't move from under them. Numbers keep updating.
   const [held, setHeld] = useState<string[] | null>(null);
-  const [pinned, setPinned] = useState(false);
-  const rows = held ? inOrder(latest, held) : latest;
-  const hold = () => setHeld(held ?? latest.map((test) => test.test_id));
-  const release = () => !pinned && setHeld(null);
+  const rows = held ? inOrder(tests, held) : tests;
+  const hold = () => setHeld(held ?? tests.map((test) => test.test_id));
+  const release = () => setHeld(null);
   const list = useSlidingRows();
-  const firstSeen = useRef(new Map(latest.map((test) => [test.test_id, test.version])));
+  const firstSeen = useRef(new Map(tests.map((test) => [test.test_id, test.version])));
 
   return (
-    <section className="board" aria-labelledby="board-heading">
-      <div className="board-head">
-        <h2 id="board-heading">Newest results first</h2>
-        <button
-          type="button"
-          className="quiet"
-          aria-pressed={pinned}
-          onClick={() => {
-            setPinned(!pinned);
-            setHeld(pinned ? null : rows.map((test) => test.test_id));
-          }}
-        >
-          Hold order
-        </button>
-      </div>
-      <p className="board-row board-labels" aria-hidden="true">
-        <span>Test</span><span>Students</span><span>Last minute</span><span className="board-scale"><span>0%</span><span>Middle half of students</span><span>100%</span></span><span>Average</span>
-      </p>
-      <ol ref={list} onPointerEnter={hold} onPointerLeave={release} onFocus={hold} onBlur={release}>
-        {rows.map(({ test_id, version, aggregate, last_minute }) => (
-          <li key={test_id} className="board-row">
-            {/* A new key replays the flash each time this test has new results. */}
-            {version !== firstSeen.current.get(test_id) && <i key={version} className="board-flash" aria-hidden="true" />}
-            <Link href={testPath(test_id)}>Test {test_id}</Link>
-            <span>{whole(aggregate.count)}<span className="sr-only"> students</span></span>
-            <span className="board-new">{last_minute > 0 && <>+{whole(last_minute)}<span className="sr-only"> in the last minute</span></>}</span>
-            <SpreadBar stats={aggregate} />
-            <b><span className="sr-only">Average </span>{percent(aggregate.mean)}</b>
-          </li>
-        ))}
-      </ol>
-      <p><Link href="/tests">{total === 1 ? "Find it in the full list" : `Find one of all ${plural(total, "test")}`}</Link></p>
-    </section>
+    <ol ref={list} onPointerEnter={hold} onPointerLeave={release} onFocus={hold} onBlur={release}>
+      {rows.map(({ test_id, version, aggregate, last_minute }) => (
+        <li key={test_id} className="board-row">
+          {/* A new key replays the flash each time this test has new results. */}
+          {version !== firstSeen.current.get(test_id) && <i key={version} className="board-flash" aria-hidden="true" />}
+          <Link href={testPath(test_id)}>Test {test_id}</Link>
+          <span>{whole(aggregate.count)}<span className="sr-only"> students</span></span>
+          <span className="board-new">{last_minute > 0 && <>+{whole(last_minute)}<span className="sr-only"> in the last minute</span></>}</span>
+          <SpreadBar stats={aggregate} />
+          <b><span className="sr-only">Average </span>{percent(aggregate.mean)}</b>
+        </li>
+      ))}
+    </ol>
   );
 }
 

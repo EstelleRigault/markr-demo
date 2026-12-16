@@ -8,7 +8,7 @@ import { SpreadBar } from "./spread-bar";
 
 export function CompareView({ test, limit }: { test: LiveTest; limit: number }) {
   const { tally } = useTally(limit);
-  const others = (tally?.latest ?? []).filter((other) => other.test_id !== test.test_id).slice(0, limit - 1);
+  const others = (tally?.board ?? []).filter((other) => other.test_id !== test.test_id).slice(0, limit - 1);
   const rows: Snapshot[] = [test, ...others].sort((a, b) => b.aggregate.mean - a.aggregate.mean);
 
   return (

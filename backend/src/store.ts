@@ -123,23 +123,28 @@ export class Store {
     return rows[0] ? this.snapshotAt(testId, rows[0].version) : null;
   }
 
-  /** The whole exam season: overall totals, then the most recently updated tests without any small groups. */
-  async tally(limit: number) {
+  /**
+   * The whole exam season: overall totals, then some tests. Without a page that's the most
+   * recently updated ones, and with a page it's that part of the full list. Small groups are left out.
+   */
+  async tally(limit: number, page: number | null) {
     const newResults = "SELECT COALESCE(sum(new_students), 0)::int FROM activity WHERE at > now() - interval '1 minute'";
-    const totals = await this.pool.query<{ tests: number; results: number; last_minute: number }>(
-      `SELECT count(*)::int AS tests, COALESCE(sum(student_count), 0)::int AS results, (${newResults}) AS last_minute
+    const totals = await this.pool.query<{ tests: number; listed: number; results: number; last_minute: number }>(
+      `SELECT count(*)::int AS tests, count(*) FILTER (WHERE student_count >= $1)::int AS listed, COALESCE(sum(student_count), 0)::int AS results, (${newResults}) AS last_minute
        FROM tests`,
+      [SMALL_GROUP],
     );
     const { rows } = await this.pool.query<{ test_id: string; version: string; last_minute: number }>(
       `SELECT test_id, version, (${newResults} AND activity.test_id = tests.test_id) AS last_minute
        FROM tests WHERE student_count >= $1
-       ORDER BY updated_at DESC, test_id LIMIT $2`,
-      [SMALL_GROUP, limit],
+       ORDER BY ${page === null ? "updated_at DESC, test_id" : "length(test_id), test_id"} -- so 9 comes before 10
+       LIMIT $2 OFFSET $3`,
+      [SMALL_GROUP, limit, page === null ? 0 : (page - 1) * limit],
     );
-    const latest = await Promise.all(
+    const board = await Promise.all(
       rows.map(async ({ test_id, version, last_minute }) => ({ ...(await this.snapshotAt(test_id, version))!, last_minute })),
     );
-    return { ...totals.rows[0]!, latest };
+    return { ...totals.rows[0]!, page, board };
   }
 
   private async snapshotAt(testId: string, version: string): Promise<Snapshot | null> {
