@@ -138,10 +138,11 @@ export function Uploader() {
 
   return (
     <div className="upload-main">
-      <form className="panel upload-form" onSubmit={upload}>
+      <form className="upload-form" onSubmit={upload}>
         <div
           className="drop"
           data-dragging={dragging || undefined}
+          data-chosen={file !== null || undefined}
           onDragEnter={(event) => event.preventDefault()}
           onDragOver={(event) => {
             event.preventDefault();
@@ -169,10 +170,10 @@ export function Uploader() {
           />
         </div>
 
-        {note && <p className="note">{note}</p>}
+        {note && <p>{note}</p>}
 
-        {file && (
-          <div className="chosen">
+        <div className="send-row">
+          {file ? (
             <div>
               <strong>{file.name}</strong>
               <p className="muted">
@@ -187,34 +188,34 @@ export function Uploader() {
                 )}
               </p>
             </div>
+          ) : (
+            <span className="muted">{!reply && "Choose a file first"}</span>
+          )}
+          {file && (
             <button type="button" className="quiet" onClick={() => { clear(); setPhase({ name: "ready" }); }} disabled={busy}>
               Remove
             </button>
-          </div>
-        )}
-        {empty && <p className="note">This file is empty. Choose a different one.</p>}
-        {look?.warning && <p className="note">{look.warning}</p>}
-
-        <div className="send-row">
+          )}
           <button type="submit" className="send" disabled={!file || empty || busy}>
             {busy ? "Uploading…" : "Upload"}
           </button>
-          {!file && !reply && <span className="muted">Choose a file first</span>}
         </div>
+        {empty && <p>This file is empty. Choose a different one.</p>}
+        {look?.warning && <p>{look.warning}</p>}
 
         {phase.name !== "ready" && <Progress phase={phase} />}
 
         {/* Success is a polite status, and is always on the page so screen readers notice it fill. */}
         <div role="status" className="outcome-slot">
           {phase.name === "finished" && phase.reply.kind === "accepted" && (
-            <p className="outcome good">
+            <p className="outcome">
               <strong>{describe(phase.reply)}</strong> in {duration(phase.seconds)}
             </p>
           )}
         </div>
         {phase.name === "finished" && phase.reply.kind === "accepted" && (
           <div className="after">
-            <p>
+            <p className="muted">
               From {phase.fileName}. Rescans are merged, so the number of students may be lower.
             </p>
             <p className="after-links">
@@ -246,10 +247,10 @@ export function Uploader() {
               <li key={entry.id}>
                 <time dateTime={entry.at.toISOString()}>{clock(entry.at)}</time>
                 <strong>{entry.fileName}</strong>
+                <span className="muted">{describe(entry.reply)}</span>
                 <span data-result={entry.reply.kind === "accepted" ? "good" : "bad"}>
                   {entry.reply.kind === "accepted" ? "Accepted" : failures[entry.reply.kind].label}
                 </span>
-                <span className="muted">{describe(entry.reply)}</span>
               </li>
             ))}
           </ul>

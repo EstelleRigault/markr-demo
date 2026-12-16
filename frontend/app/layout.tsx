@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/instrument-sans/standard.css";
 import "@fontsource-variable/spline-sans-mono";
 import "./globals.css";
 import "./upload.css";
@@ -7,6 +7,7 @@ import "./tests.css";
 import "./dashboard.css";
 import "./tally.css";
 import "./review.css";
+import { PresenterProvider } from "@/components/presenter";
 import { QuietRouteAnnouncer, SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
@@ -27,8 +28,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
-        <SiteHeader />
-        <main id="main" tabIndex={-1}>{children}</main>
+        <PresenterProvider>
+          <SiteHeader />
+          <main id="main" tabIndex={-1}>{children}</main>
+        </PresenterProvider>
         <QuietRouteAnnouncer />
       </body>
     </html>

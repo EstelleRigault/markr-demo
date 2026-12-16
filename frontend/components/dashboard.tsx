@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { SMALL_GROUP, clock, movement, percent, plural, whole } from "@/lib/format";
 import { stats, type StatKey } from "@/lib/explain";
-import { usePresenter, useReducedMotion, useRolling } from "@/lib/hooks";
+import { useRolling } from "@/lib/hooks";
 import type { LiveTest } from "@/lib/types";
 import { useLiveTest, type Change } from "@/lib/use-live-test";
 import { CompareView } from "./compare-view";
 import { ExplainView } from "./explain-view";
 import { Histogram } from "./histogram";
 import { LatestView } from "./latest-view";
+import { PresenterBar, usePresenter } from "./presenter";
 import { Ticker } from "./ticker";
 import { ToCheck } from "./to-check";
 
@@ -21,11 +21,10 @@ const VIEW_SECONDS = 20;
 export function Dashboard({ initial }: { initial: LiveTest }) {
   const { test, change, refreshedAt, connected, announcement } = useLiveTest(initial);
   const { aggregate } = test;
-  const reduced = useReducedMotion();
   const [view, setView] = useState<View>("Live");
-  const { presenting, present, stop } = usePresenter();
-  const [autoplay, setAutoplay] = useState(false);
-  const playing = presenting && autoplay;
+  const { presenting, playing, setPlaying, setLastTest } = usePresenter();
+
+  useEffect(() => setLastTest(test.test_id), [test.test_id, setLastTest]);
 
   const step = useCallback((by: number) => {
     setView((now) => views[(views.indexOf(now) + by + views.length) % views.length]!);
@@ -38,12 +37,12 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
       else if (event.key === "ArrowLeft") step(-1);
       else if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault();
-        setAutoplay((now) => !now);
+        setPlaying((now) => !now);
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [presenting, step]);
+  }, [presenting, step, setPlaying]);
 
   useEffect(() => {
     if (!playing) return;
@@ -79,17 +78,6 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
               </button>
             ))}
           </div>
-          {presenting ? (
-            <>
-              <button type="button" className="quiet" onClick={() => setAutoplay(!autoplay)}>
-                {playing ? "Pause" : "Play"}
-              </button>
-              <Link className="button-link quiet" href="/tally-room">Tally Room</Link>
-              <button type="button" className="quiet" onClick={stop}>Exit</button>
-            </>
-          ) : (
-            <button type="button" className="quiet" onClick={() => { setAutoplay(!reduced); present(); }}>Present</button>
-          )}
         </div>
       </div>
 
@@ -125,18 +113,19 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
       </div>
 
       {aggregate.count < SMALL_GROUP && (
-        <p className="small-group">
+        <p className="notice">
           <strong>Small group.</strong> With only {plural(aggregate.count, "result")}, these numbers could reveal how an
           individual student did. Think before showing them publicly.
         </p>
       )}
       {!connected && (
-        <p className="small-group">
+        <p className="notice">
           <strong>Connection lost.</strong> These are the last numbers we received. We&apos;re still trying.
         </p>
       )}
 
       <Ticker test={test} />
+      <PresenterBar page="test" plays />
     </div>
   );
 }

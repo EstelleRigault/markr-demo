@@ -137,8 +137,8 @@ Written by `./verify.sh`. Don't edit it by hand.
 | CHK-4 | Keep both sets of marks with the scan, so someone can follow it up. Importing the same scan again doesn't create a second copy. | Passed | Test: flags summary marks that don't add up, without changing the result |
 | CHK-5 | Log a warning with the test ID and number of differences, but no student details. | Passed | Test: logs mention differences but never student details |
 | CHK-6 | Metrics count records that matched, differed and weren't checked. | Passed | Test: publishes metrics, including the summary check |
-| CHK-7 | The tests page and each test page show how many scans need checking. Presenter mode doesn't. | Passed | Test: shows merged scans and scans to check, but presenter mode doesn't<br>Test: 'scans to check' leads straight to those scans |
-| CHK-8 | The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept. | Passed | Test: a good file is reported politely<br>Test: shows merged scans and scans to check, but presenter mode doesn't |
+| CHK-7 | Each test page has a quiet link saying how many scans need checking. The tests page and presenter mode don't show it (D41). | Passed | Test: the list shows merged scans, and only the test's own page mentions scans to check<br>Test: 'scans to check' leads straight to those scans |
+| CHK-8 | The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept. | Passed | Test: a good file is reported politely<br>Test: the list shows merged scans, and only the test's own page mentions scans to check |
 
 ## 2.13 Our addition: review page at `/review`
 
@@ -215,9 +215,9 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
 | TAL-1 | Show the results in so far, how many arrived in the last minute, and the number of tests. | Passed | Test: the Tally Room explains that it's empty<br>Test: the tally counts everything, but lists no group small enough to identify someone<br>Test: shows the totals and a row for each test, newest first |
-| TAL-2 | A row for each of the most recently updated tests, newest first, with students, new results, spread and average. Each row opens that test. | Passed | Test: shows the totals and a row for each test, newest first<br>Test: presenter mode carries on into a test, and back again |
+| TAL-2 | A row for each of the most recently updated tests, newest first, with students, new results, spread and average. Each row opens that test. | Passed | Test: shows the totals and a row for each test, newest first<br>Test: presenter mode carries on between the Tally Room, the tests list and a test |
 | TAL-3 | Update every 10 seconds, with arrivals grouped together, so there's time to read the board. Rows with new results light up and slide to the top. The order holds still while someone is choosing a row. The numbers keep updating. | Passed | Test: rows hold still while someone is choosing, but their numbers keep updating |
 | TAL-4 | The API leaves groups under five out of the rows. They still count in the totals. | Passed | Test: the tally counts everything, but lists no group small enough to identify someone |
-| TAL-5 | Presenter mode, which carries on when opening a test and coming back. | Passed | Test: presenter mode carries on into a test, and back again |
+| TAL-5 | Presenter mode carries on between the Tally Room, the tests list and a test. Faint links in the bottom corner jump between them, including back to the last test opened (D43). | Passed | Test: presenter mode carries on between the Tally Room, the tests list and a test<br>Test: the menu icon presents the current page, or the Tally Room from a page that can't be presented |
 | TAL-6 | Screen readers hear one short, grouped sentence when results arrive, and nothing on first load. | Passed | Test: shows the totals and a row for each test, newest first |
 | TAL-7 | Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused. | Passed | Test: the full list comes in pages, in number order, without repeats or gaps<br>Test: the full list is paged, stays in order, and turns its own pages when presenting |

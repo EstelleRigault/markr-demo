@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { answers, doc, file, listen, newId, paper, sample, scores, send } from "./helpers";
 
 const open = (page: Page, id: string) => page.goto(`/tests/${encodeURIComponent(id)}`);
+const present = (page: Page) => page.getByRole("main").getByRole("button", { name: "Switch to presentation mode" }).click();
 const picker = (page: Page) => page.getByLabel(/xml file/i);
 const uploadButton = (page: Page) => page.getByRole("button", { name: /^upload$/i });
 
@@ -141,15 +142,16 @@ test.describe("tests page", () => {
     await expect(page.getByRole("link", { name: id })).toBeVisible();
   });
 
-  test("[CHK-7] [CHK-8] shows merged scans and scans to check, but presenter mode doesn't", async ({ page }) => {
+  test("[CHK-7] [CHK-8] the list shows merged scans, and only the test's own page mentions scans to check", async ({ page }) => {
     const id = newId("check");
     await send(doc(paper({ test: id, obtained: 9, extra: answers(6, 10) }), paper({ test: id, obtained: 4 })));
     await page.goto("/tests");
     await page.getByLabel("Find a test").fill(id);
     await expect(page.getByRole("row").nth(1)).toContainText("2 scans, 1 merged");
-    await expect(page.getByRole("row").nth(1)).toContainText("1 scan to check");
+    await expect(page.getByText("to check")).toHaveCount(0);
     await open(page, id);
-    await page.getByRole("button", { name: "Present" }).click();
+    await expect(page.getByRole("link", { name: "1 scan to check" })).toBeVisible();
+    await present(page);
     await expect(page.getByText("to check")).toHaveCount(0);
   });
 });
@@ -237,7 +239,7 @@ test.describe("test page", () => {
     await send(scores(id, [5, 6, 7, 8, 9, 10, 10]));
     await expect(page.getByRole("group", { name: /count/i })).toHaveText("7");
     expect(await moving()).toBe(0);
-    await page.getByRole("button", { name: "Present" }).click();
+    await present(page);
     await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
     await page.close();
   });
@@ -308,7 +310,7 @@ test.describe("test page", () => {
     await open(page, id);
     await page.getByRole("button", { name: "Pause ticker" }).click();
     await expect(page.locator(".ticker-belt")).toHaveCSS("animation-play-state", "paused");
-    await page.getByRole("button", { name: "Present" }).click();
+    await present(page);
     await expect(page.locator("html")).toHaveAttribute("data-presenting");
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("button", { name: "Latest" })).toHaveAttribute("aria-pressed", "true");
@@ -393,7 +395,7 @@ test.describe("Tally Room", () => {
     await expect(region).toContainText("2 tests not shown, with fewer than five results");
     await page.getByRole("button", { name: "Previous" }).click();
     await expect(region).toContainText("17 to 20 of 20");
-    await page.getByRole("button", { name: "Present" }).click();
+    await present(page);
     await expect(region).toContainText("1 to 8 of 20", { timeout: 15_000 });
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
@@ -401,21 +403,43 @@ test.describe("Tally Room", () => {
     await expect(page.getByRole("region", { name: "Newest results first" }).getByRole("link").first()).toHaveText("Test 120");
   });
 
-  test("[TAL-2] [TAL-5] presenter mode carries on into a test, and back again", async ({ page }) => {
+  test("[TAL-2] [TAL-5] presenter mode carries on between the Tally Room, the tests list and a test", async ({ page }) => {
     const id = newId("stage");
     await send(scores(id, [5, 6, 7, 8, 9]));
     await page.route("**/api/tally*", (route) => route.fulfill({ json: { results: 5, tests: 1, last_minute: 0, listed: 1, page: null, board: [row(id, "1", 70)] } }));
     await page.goto("/tally-room", { waitUntil: "networkidle" });
     await refresh(page);
-    await page.getByRole("button", { name: "Present" }).click();
+    await present(page);
     await board(page).getByRole("link", { name: id }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(id);
     await expect(page.locator("html")).toHaveAttribute("data-presenting");
-    await page.getByRole("link", { name: "Tally Room" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Tally Room" })).toBeVisible();
+    const presenter = page.getByRole("group", { name: "Presenting" });
+    // Pausing on one page keeps every page still, until someone presses Play.
+    await presenter.getByRole("button", { name: "Pause" }).click();
+    await presenter.getByRole("link", { name: "Tests" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-presenting");
-    await page.getByRole("button", { name: "Exit" }).click();
+    await presenter.getByRole("link", { name: "Tally Room" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Tally Room" })).toBeVisible();
+    await presenter.getByRole("link", { name: `Test ${id}` }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(id);
+    await expect(presenter.getByRole("button", { name: "Play" })).toBeVisible();
+    await expect(page.locator(".ticker-belt")).toHaveCSS("animation-play-state", "paused");
+    await presenter.getByRole("button", { name: "Exit" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-presenting");
     await expect(page.getByRole("navigation")).toBeVisible();
+  });
+
+  test("[TAL-5] the menu icon presents the current page, or the Tally Room from a page that can't be presented", async ({ page }) => {
+    const id = newId("icon");
+    await send(scores(id, [5, 6, 7, 8, 9]));
+    const icon = page.getByRole("navigation").getByRole("button", { name: "Switch to presentation mode" });
+    for (const [path, heading] of [[`/tests/${id}`, `Test ${id}`], ["/tests", "Tests"], ["/review", "Tally Room"]] as const) {
+      await page.goto(path);
+      await icon.click();
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-presenting");
+    }
   });
 });
 
@@ -436,10 +460,9 @@ test.describe("review page", () => {
     await page.getByLabel("Student number or surname").fill("quill");
     const card = page.getByRole("listitem").filter({ hasText: "Student 77001" });
     await expect(card.getByRole("row")).toHaveCount(3);
-    await expect(card).toContainText("Score used 9 out of 10");
     await expect(card).toContainText("The summary says 9 out of 10, but the answers add up to 6 out of 10. We used the summary.");
     await expect(card).toContainText("Names differ");
-    await expect(card.getByRole("row").filter({ hasText: "Used for the score" })).toContainText("6 out of 10");
+    await expect(card.getByRole("row").filter({ hasText: "Used for the score" }).getByRole("cell")).toContainText(["9 out of 10", "6 out of 10", "Used"]);
     await expect(card.getByRole("row").filter({ hasText: "Not used, lower mark" })).toContainText("4 out of 10");
     await expect(page.locator("body")).not.toContainText("Quillfeather");
     await page.getByLabel("Show names").check();
@@ -457,9 +480,6 @@ test.describe("review page", () => {
       paper({ test: id, student: "81001", obtained: 9, extra: answers(6, 10) }),
       paper({ test: id, student: "81002", obtained: 6, extra: answers(6, 10) }),
     ));
-    await page.goto("/tests");
-    await page.getByLabel("Find a test").fill(id);
-    await expect(page.getByRole("row").filter({ hasText: id }).getByRole("link", { name: "1 scan to check" })).toBeVisible();
     await open(page, id);
     await page.getByRole("link", { name: "1 scan to check" }).click();
     await page.getByLabel("Staff passcode").fill("vicumbria-demo");
@@ -477,7 +497,7 @@ test.describe("review page", () => {
       await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Tally Room", "Tests", "Upload", "Review"]);
     }
     await open(page, id);
-    await page.getByRole("button", { name: "Present" }).click();
+    await present(page);
     await expect(page.getByRole("navigation")).toBeHidden();
   });
 });

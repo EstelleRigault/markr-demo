@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { TALLY_SECONDS, type Tally } from "./types";
 
 const ROLL_MS = 900;
@@ -71,38 +71,6 @@ export function useTally(limit: number, page: number | null = null, initial: Tal
     if (response?.ok) setTally(await response.json());
   }, TALLY_SECONDS * 1000, initial === null, page);
   return { tally, connected };
-}
-
-/** Full screen with larger type. It carries over when a link leads to another page that uses it. */
-export function usePresenter() {
-  const [presenting, setPresenting] = useState(false);
-
-  const present = useCallback(() => {
-    setPresenting(true);
-    // Some browsers refuse full screen. The larger layout works either way.
-    document.documentElement.requestFullscreen?.().catch(() => undefined);
-  }, []);
-  const stop = useCallback(() => {
-    setPresenting(false);
-    if (document.fullscreenElement) void document.exitFullscreen();
-  }, []);
-
-  useEffect(() => setPresenting(document.fullscreenElement !== null), []);
-  useEffect(() => {
-    if (!presenting) return;
-    const onFullscreen = () => !document.fullscreenElement && stop();
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && stop();
-    document.documentElement.setAttribute("data-presenting", "");
-    document.addEventListener("fullscreenchange", onFullscreen);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.removeAttribute("data-presenting");
-      document.removeEventListener("fullscreenchange", onFullscreen);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [presenting, stop]);
-
-  return { presenting, present, stop };
 }
 
 /** A number that rolls to its new value. It never animates on first load. */

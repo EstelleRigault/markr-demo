@@ -5,7 +5,7 @@ import { memo, startTransition, useDeferredValue, useMemo, useRef, useState } fr
 import { byTestId, plural, testPath, whole } from "@/lib/format";
 import { usePolling } from "@/lib/hooks";
 import type { TestSummary } from "@/lib/types";
-import { ToCheck } from "./to-check";
+import { PresenterBar } from "./presenter";
 
 export function TestList({ first, total }: { first: TestSummary[]; total: number }) {
   const [tests, setTests] = useState(first);
@@ -42,42 +42,38 @@ export function TestList({ first, total }: { first: TestSummary[]; total: number
   }
 
   return (
-    <div className="page">
-      <h1>Tests</h1>
-      <p className="lede">{plural(count, "test")} with results. Choose one to watch it live.</p>
-      <div className="tests-tools">
-        <div>
-          <label htmlFor="find">Find a test</label>
-          <input id="find" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Part of a test ID" />
-        </div>
-      </div>
-
-      {shown.length === 0 ? (
-        <p className="no-match">No test ID contains &ldquo;{search.trim()}&rdquo;.</p>
-      ) : (
-        <table className="tests-table">
-          <thead>
-            <tr>
-              <th scope="col">Test</th>
-              <th scope="col">Students</th>
-              <th scope="col">Marks available</th>
-              <th scope="col">Scans</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((test) => <Row key={test.test_id} test={test} />)}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
-function ScanNote({ test }: { test: TestSummary }) {
-  return (
     <>
-      <span>{plural(test.scans, "scan")}{test.merged > 0 && `, ${whole(test.merged)} merged`}</span>
-      <ToCheck testId={test.test_id} count={test.differs} />
+      <div className="page">
+        <div className="page-head">
+          <div>
+            <h1>Tests</h1>
+            <p className="lede">{plural(count, "test")} with results. Choose one to watch it live.</p>
+          </div>
+          <div className="tests-find">
+            <label htmlFor="find">Find a test</label>
+            <input id="find" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Part of a test ID" />
+          </div>
+        </div>
+
+        {shown.length === 0 ? (
+          <p className="no-match">No test ID contains &ldquo;{search.trim()}&rdquo;.</p>
+        ) : (
+          <table className="tests-table">
+            <thead>
+              <tr>
+                <th scope="col">Test</th>
+                <th scope="col">Students</th>
+                <th scope="col">Marks available</th>
+                <th scope="col">Scans</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((test) => <Row key={test.test_id} test={test} />)}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <PresenterBar page="tests" />
     </>
   );
 }
@@ -95,7 +91,7 @@ const Row = memo(function Row({ test }: { test: TestSummary }) {
       </th>
       <td>{whole(test.students)}</td>
       <td>{whole(test.marks_available)}</td>
-      <td className="muted"><ScanNote test={test} /></td>
+      <td className="muted">{plural(test.scans, "scan")}{test.merged > 0 && `, ${whole(test.merged)} merged`}</td>
     </tr>
   );
 }, sameTest);

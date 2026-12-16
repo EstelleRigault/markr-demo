@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { percent, plural, whole } from "@/lib/format";
 import type { LiveTest } from "@/lib/types";
+import { usePresenter } from "./presenter";
 
 function facts(test: LiveTest): string[] {
   const { aggregate: a, histogram, scans, activity } = test;
@@ -26,6 +27,7 @@ function facts(test: LiveTest): string[] {
 /** Repeats what's already on the page, so screen readers skip it. */
 export function Ticker({ test }: { test: LiveTest }) {
   const [paused, setPaused] = useState(false);
+  const { presenting, playing } = usePresenter();
   const items = facts(test);
   const run = (
     <ul>
@@ -33,7 +35,7 @@ export function Ticker({ test }: { test: LiveTest }) {
     </ul>
   );
   return (
-    <div className="ticker" data-paused={paused || undefined}>
+    <div className="ticker" data-paused={(presenting ? !playing : paused) || undefined}>
       <span className="ticker-tag" aria-hidden="true">Results so far</span>
       <div className="ticker-window" aria-hidden="true">
         <div className="ticker-belt" style={{ animationDuration: `${items.join("").length * 0.17}s` }}>
@@ -41,7 +43,10 @@ export function Ticker({ test }: { test: LiveTest }) {
           {run}
         </div>
       </div>
-      <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume ticker" : "Pause ticker"}</button>
+      {/* On the big screen, one Pause stops everything. */}
+      {!presenting && (
+        <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume ticker" : "Pause ticker"}</button>
+      )}
     </div>
   );
 }

@@ -1,22 +1,25 @@
 // An "M" shaded into an answer sheet. 1 is a filled bubble, 0 an empty one.
 const M = ["10001", "11011", "10101", "10001", "10001"];
 
+/** Pointing at it shades the M in again, one bubble at a time. */
 export function MarkrLogo() {
+  const bubbles = M.flatMap((row, y) => [...row].map((bubble, x) => ({ x, y, filled: bubble === "1" })));
   return (
-    <svg viewBox="0 0 50 50" aria-hidden="true" focusable="false">
-      {M.flatMap((row, y) =>
-        [...row].map((bubble, x) => (
-          <circle
-            key={`${x}-${y}`}
-            cx={x * 10 + 5}
-            cy={y * 10 + 5}
-            r={bubble === "1" ? 4.3 : 3.5}
-            fill={bubble === "1" ? "var(--fill)" : "none"}
-            stroke={bubble === "1" ? "none" : "var(--ring)"}
-            strokeWidth={1.2}
-          />
-        )),
-      )}
+    <svg className="markr-logo" viewBox="0 0 50 50" aria-hidden="true" focusable="false">
+      {bubbles.map(({ x, y }) => (
+        <circle key={`${x}-${y}`} cx={x * 10 + 5} cy={y * 10 + 5} r={3.5} fill="none" stroke="var(--ring)" strokeWidth={1.2} />
+      ))}
+      {bubbles.filter(({ filled }) => filled).map(({ x, y }) => (
+        <circle
+          key={`${x}-${y}`}
+          className="shaded"
+          cx={x * 10 + 5}
+          cy={y * 10 + 5}
+          r={4.3}
+          fill="var(--fill)"
+          style={{ animationDelay: `${x * 70 + y * 25}ms` }}
+        />
+      ))}
     </svg>
   );
 }

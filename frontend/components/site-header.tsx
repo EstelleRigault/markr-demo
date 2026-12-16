@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MarkrLogo, VicumbrianCrest } from "./brand";
+import { usePresenter } from "./presenter";
 
 const links = [
   { href: "/tally-room", label: "Tally Room" },
@@ -38,9 +39,34 @@ export function SiteHeader() {
             </Link>
           );
         })}
-        <ThemeButton />
+        <div className="nav-icons">
+          <PresentButton />
+          <ThemeButton />
+        </div>
       </nav>
     </header>
+  );
+}
+
+/** Presents the page you're on. Upload and Review have nothing to present, so they lead to the Tally Room. */
+function PresentButton() {
+  const { start } = usePresenter();
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      className="quiet icon-button present-icon"
+      aria-label="Switch to presentation mode"
+      title="Switch to presentation mode"
+      onClick={() => {
+        start();
+        if (!document.querySelector(".presenter-bar")) router.push("/tally-room");
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M2.5 4h19M4 4v11.5h16V4M12 15.5V18M8 21.5l4-3.5 4 3.5M10.25 7.25v5l4-2.5Z" />
+      </svg>
+    </button>
   );
 }
 

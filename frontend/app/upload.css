@@ -1,89 +1,102 @@
-.upload-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 2.5rem; align-items: start; }
-.upload-main { display: grid; gap: 2.5rem; }
-.upload-form { display: grid; gap: 1.25rem; }
+.upload-main { display: grid; gap: 2rem; margin-top: 1.5rem; }
+.upload-form { display: grid; gap: 1rem; }
 
-.upload-side { display: grid; gap: 2.5rem; }
-.live-now { display: grid; justify-items: start; gap: 0.75rem; }
-.live-now h2 { display: flex; align-items: center; gap: 0.75rem; }
-.live-now .live-bug { font-size: 1rem; }
+.live-now { text-align: right; }
+.live-now h2 { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; }
+.live-now h2, .live-now .live-bug { font-size: 1rem; }
 
-/* The drop area is a sheet of empty answer bubbles */
+/* The drop area is a sheet of empty answer bubbles, left blank in the middle for the words */
 .drop {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 0.25rem;
-  padding: 3.5rem 1.5rem;
+  min-height: 15rem;
+  padding: 1.5rem;
   border-radius: 0.75rem;
-  border: 2px dashed var(--ring);
+  border: 1px dashed var(--ring);
   text-align: center;
-  background: radial-gradient(circle closest-side, transparent 56%, var(--raised) 60% 72%, transparent 76%) center / 1.75rem 1.75rem var(--bg);
-  transition: border-color 0.2s, background-size 0.3s var(--ease);
+  background: var(--panel);
+  transition: border-color 0.2s;
 }
-.drop > * { background: var(--bg); padding-inline: 0.75rem; border-radius: 0.5rem; }
-.drop[data-dragging] { border: 2px solid var(--fill); background-size: 2.25rem 2.25rem; }
-.drop label { font-size: 1.5rem; font-weight: 750; line-height: 1.2; padding-block: 0.375rem 0; }
-.drop p { padding-bottom: 0.375rem; }
-.drop input { max-width: 100%; margin-top: 0.75rem; padding: 0.5rem; color: var(--muted); }
+.drop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle closest-side, transparent 60%, var(--line) 64% 72%, transparent 76%) center / 1.5rem 1.5rem;
+  mask: radial-gradient(ellipse at center, transparent 35%, #000 100%);
+  transition: background-size 0.3s var(--ease);
+}
+.drop[data-dragging] { border: 1px solid var(--fill); }
+.drop[data-dragging]::before { background-size: 1.875rem 1.875rem; }
+.drop label { font-size: 1.25rem; font-weight: 500; line-height: 1.3; }
+/* Only the button shows. The browser's own file name is wrong for dropped files, and ours is right below. */
+.drop input { width: 8rem; margin-top: 0.875rem; overflow: hidden; }
 .drop input::file-selector-button {
-  margin-right: 0.875rem;
-  padding: 0.5rem 1rem;
-  border: 1.5px solid var(--ink);
+  width: 100%;
+  margin: 0;
+  padding: 0.4375rem 0;
+  border: 1px solid var(--ring);
   border-radius: 0.5rem;
-  background: transparent;
+  background: var(--panel);
   color: var(--ink);
   font: inherit;
-  font-weight: 650;
+  font-weight: 450;
   cursor: pointer;
 }
+/* Once there's a file, the drop area gives its space to what happens next */
+.drop[data-chosen] { grid-template-columns: minmax(0, 1fr) auto; justify-items: start; gap: 0 1.5rem; min-height: 0; padding: 0.875rem 1.125rem; text-align: left; }
+.drop[data-chosen]::before { content: none; }
+.drop[data-chosen] label { font-size: 1rem; }
+.drop[data-chosen] input { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
 
-.chosen { display: flex; justify-content: space-between; align-items: center; gap: 1rem; overflow-wrap: anywhere; }
-.chosen strong { font-size: 1.125rem; }
-.note { padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--raised); }
-.send-row { display: flex; align-items: center; gap: 1rem; }
-.send { padding: 0.875rem 2.25rem; font-size: 1.1875rem; }
+.send-row { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; overflow-wrap: anywhere; }
+.send-row > :first-child { flex: 1; }
+.send { padding: 0.625rem 1.75rem; }
 
-.progress { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem 1.5rem; align-items: center; }
-.progress ol { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
-.progress li { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
-.progress li[data-state="next"] { color: var(--muted); font-weight: 400; }
-.progress li i { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--ring); transition: background 0.2s; }
+.progress { display: grid; grid-template-columns: 1fr auto; gap: 0.625rem 1.5rem; align-items: center; }
+.progress ol { display: flex; flex-wrap: wrap; gap: 0.375rem 1.5rem; }
+.progress li { display: flex; align-items: center; gap: 0.5rem; }
+.progress li[data-state="next"] { color: var(--muted); }
+.progress li i { width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1.5px solid var(--ring); transition: background 0.2s; }
 .progress li[data-state="done"] i { background: var(--fill); border-color: var(--fill); }
 .progress li[data-state="now"] i { border-color: var(--fill); animation: breathe 1s ease-in-out infinite alternate; }
 .progress[data-failed] li:last-child i { background: var(--accent); border-color: var(--accent); }
 @keyframes breathe { to { background: var(--fill); } }
-.meter { grid-column: 1; height: 0.375rem; border-radius: 1rem; background: var(--raised); overflow: hidden; }
+.meter { grid-column: 1 / -1; height: 0.1875rem; border-radius: 1rem; background: var(--raised); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--fill); transform-origin: left; transition: transform 0.2s linear; }
-.timer { grid-column: 2; grid-row: 1 / span 2; font-size: 2.25rem; font-weight: 750; font-stretch: 75%; min-width: 3.5ch; text-align: right; }
+.timer { grid-column: 2; grid-row: 1; font-size: 1.25rem; font-weight: 500; font-stretch: 85%; min-width: 3.5ch; text-align: right; }
 
 /* Stays in the page while empty, so screen readers are already listening when it fills. */
-.outcome-slot:empty { margin-top: -1.25rem; }
-.after { display: grid; gap: 1rem; }
+.outcome-slot:empty { margin-top: -1rem; }
+.after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
 .after-links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
-.how ol { counter-reset: step; display: grid; gap: 1.5rem; margin-top: 1.5rem; }
-.how li { counter-increment: step; display: grid; padding-left: 3rem; position: relative; color: var(--muted); }
-.how li strong { color: var(--ink); }
-.how li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  border: 2px solid var(--ring);
-  color: var(--ink);
-  font-weight: 700;
-}
+.how { margin-top: 2.5rem; }
+.how ol { counter-reset: step; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 2rem; margin-top: 0.75rem; }
+.how li { counter-increment: step; padding-top: 0.75rem; border-top: 1px solid var(--line); color: var(--muted); text-wrap: pretty; }
+.how li strong { display: block; margin-bottom: 0.125rem; color: var(--ink); font-weight: 500; }
+.how li strong::before { content: counter(step); margin-right: 0.625rem; color: var(--fill); }
 
 .session ul { margin-top: 0.75rem; }
-.session li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 0 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.session li .muted { grid-column: 2 / -1; }
+.session li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 2fr) auto; gap: 0 1rem; padding: 0.625rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.session strong { font-weight: 500; }
 .session time { color: var(--muted); }
-.session [data-result] { font-weight: 700; }
 .session [data-result="good"] { color: var(--good); }
 .session [data-result="bad"] { color: var(--accent); }
 
-@media (max-width: 860px) { .upload-layout { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 520px) { .session li { grid-template-columns: 1fr auto; } .session time, .session li .muted { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .how ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .live-now { text-align: left; }
+  .live-now h2 { justify-content: flex-start; }
+  .session li { grid-template-columns: minmax(0, 1fr) auto; }
+  .session time, .session li .muted { grid-column: 1 / -1; }
+  .drop[data-chosen] { grid-template-columns: minmax(0, 1fr); }
+  .drop[data-chosen] input { grid-area: auto; margin-top: 0.5rem; }
+  .send-row { flex-wrap: wrap; }
+  .send-row > :first-child { flex-basis: 100%; }
+}
+@media (max-width: 480px) { .how ol { grid-template-columns: minmax(0, 1fr); } }

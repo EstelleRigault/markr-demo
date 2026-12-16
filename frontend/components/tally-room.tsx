@@ -3,36 +3,35 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { percent, plural, testPath, whole } from "@/lib/format";
-import { usePresenter, useReducedMotion, useRolling, useTally } from "@/lib/hooks";
+import { useReducedMotion, useRolling, useTally } from "@/lib/hooks";
 import { TALLY_ROWS, TALLY_SECONDS, type Tally, type TallyTest } from "@/lib/types";
+import { PresenterBar, usePresenter } from "./presenter";
 import { SpreadBar } from "./spread-bar";
 
 /** Every test on one board: the newest results, or a page of the full list. Each row opens that test. */
 export function TallyRoom({ initial }: { initial: Tally }) {
   const [page, setPage] = useState<number | null>(null); // null shows the newest results
-  const [autoplay, setAutoplay] = useState(false);
   const { tally, connected } = useTally(TALLY_ROWS, page, initial);
-  const { presenting, present, stop } = usePresenter();
-  const reduced = useReducedMotion();
+  const { presenting, playing } = usePresenter();
   const announcement = useAnnouncement(tally!);
   const { results, tests, listed, last_minute, board } = tally!;
   const pages = Math.ceil(listed / TALLY_ROWS);
   const turn = useCallback((by: number) => setPage((now) => ((now ?? 1) - 1 + by + pages) % pages + 1), [pages]);
 
   // On the big screen, the full list turns its own pages so everyone sees every test.
-  const playing = presenting && autoplay && page !== null;
+  const turning = playing && page !== null;
   useEffect(() => {
-    if (!playing) return;
+    if (!turning) return;
     const timer = setTimeout(() => turn(1), TALLY_SECONDS * 1000);
     return () => clearTimeout(timer);
-  }, [playing, page, turn]);
+  }, [turning, page, turn]);
 
   return (
     <div className="dashboard">
       <div className="dash-top">
         <div className="dash-title">
           <h1>Tally Room</h1>
-          <p>Every exam, as the results come in</p>
+          <p>Exam results from across Vicumbria</p>
         </div>
         <div className="freshness" data-connected={connected}>
           <span className="live-bug"><i aria-hidden="true" />{connected ? "Live" : "Reconnecting"}</span>
@@ -43,14 +42,6 @@ export function TallyRoom({ initial }: { initial: Tally }) {
             <button type="button" aria-pressed={page === null} onClick={() => setPage(null)}>Newest</button>
             <button type="button" aria-pressed={page !== null} onClick={() => setPage(page ?? 1)}>All tests</button>
           </div>
-          {presenting && page !== null && (
-            <button type="button" className="quiet" onClick={() => setAutoplay(!autoplay)}>{playing ? "Pause" : "Play"}</button>
-          )}
-          {presenting ? (
-            <button type="button" className="quiet" onClick={stop}>Exit</button>
-          ) : (
-            <button type="button" className="quiet" onClick={() => { setAutoplay(!reduced); present(); }}>Present</button>
-          )}
         </div>
       </div>
 
@@ -69,7 +60,7 @@ export function TallyRoom({ initial }: { initial: Tally }) {
               <h2 id="board-heading">{tally!.page === null ? "Newest results first" : "All tests"}</h2>
               {page !== null && tally!.page !== null && (
                 <div className="board-pages">
-                  <span aria-live={playing ? "off" : "polite"}>
+                  <span aria-live={turning ? "off" : "polite"}>
                     {(tally!.page - 1) * TALLY_ROWS + 1} to {(tally!.page - 1) * TALLY_ROWS + board.length} of {whole(listed)}
                   </span>
                   <button type="button" className="quiet" onClick={() => turn(-1)}>Previous</button>
@@ -85,7 +76,7 @@ export function TallyRoom({ initial }: { initial: Tally }) {
             {/* A new key for each page, so only rows that were already showing can slide or flash. */}
             <Board key={tally!.page} tests={board} />
             <p className="board-foot">
-              <Link href="/tests">{`Find one of all ${plural(tests, "test")}`}</Link>
+              {!presenting && <Link href="/tests">{`Find one of all ${plural(tests, "test")}`}</Link>}
               {tests > listed && (
                 <span className="muted">{plural(tests - listed, "test")} not shown, with fewer than five results</span>
               )}
@@ -104,6 +95,7 @@ export function TallyRoom({ initial }: { initial: Tally }) {
           </div>
         )}
       </div>
+      <PresenterBar page="tally" plays={page !== null} />
     </div>
   );
 }

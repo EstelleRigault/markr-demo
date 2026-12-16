@@ -19,7 +19,6 @@ interface Student {
   test_id: string;
   student_number: string;
   kept_obtained: number;
-  kept_available: number;
   names_differ: boolean;
   scans: Scan[];
 }
@@ -154,6 +153,12 @@ function Search({ start, passcode, onSignOut }: { start: Filters; passcode: stri
         {offline ? "The results service isn't answering." : found && summary(found)}
       </p>
 
+      {found !== null && found.students.length > 0 && (
+        <p className="review-labels" aria-hidden="true">
+          Student
+          <span><i>Scanned</i><i>Name</i><i>Summary marks</i><i>Answers add up to</i><i>Result</i></span>
+        </p>
+      )}
       <ul className="review-list">
         {found?.students.map((student) => (
           <StudentCard key={`${student.test_id} ${student.student_number}`} student={student} names={names} />
@@ -166,17 +171,11 @@ function Search({ start, passcode, onSignOut }: { start: Filters; passcode: stri
 /** Every scan for one student in one test, side by side. */
 function StudentCard({ student, names }: { student: Student; names: boolean }) {
   return (
-    <li className="panel">
-      <div className="review-head">
-        <div>
-          <h2>Student {student.student_number}</h2>
-          <p className="muted">Test {student.test_id}</p>
-        </div>
-        <p>Score used <strong className="score-used">{outOf(student.kept_obtained, student.kept_available)}</strong></p>
+    <li>
+      <div>
+        <h2>Student {student.student_number}</h2>
+        <p className="muted">Test {student.test_id}</p>
       </div>
-      {problems(student).map(({ title, detail }) => (
-        <p key={title} className="review-problem"><strong>{title}.</strong> {detail}</p>
-      ))}
       <div className="review-scroll">
         <table>
           <thead>
@@ -197,7 +196,10 @@ function StudentCard({ student, names }: { student: Student; names: boolean }) {
                     ? [scan.first_name, scan.last_name].filter(Boolean).join(" ") || "Not given"
                     : <span className="muted">Hidden</span>}
                 </td>
-                <td>{scan.counted ? <strong className="score-used">{outOf(scan.obtained, scan.available)}</strong> : outOf(scan.obtained, scan.available)}</td>
+                <td>
+                  <i className="bubble" data-filled={scan.counted || undefined} aria-hidden="true" />
+                  {scan.counted ? <strong>{outOf(scan.obtained, scan.available)}</strong> : outOf(scan.obtained, scan.available)}
+                </td>
                 <td>
                   {scan.check_status === "unchecked"
                     ? <span className="muted">Can&apos;t be checked</span>
@@ -212,6 +214,9 @@ function StudentCard({ student, names }: { student: Student; names: boolean }) {
             ))}
           </tbody>
         </table>
+        {problems(student).map(({ title, detail }) => (
+          <p key={title} className="review-problem"><strong>{title}.</strong> {detail}</p>
+        ))}
       </div>
     </li>
   );

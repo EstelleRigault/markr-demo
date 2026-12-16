@@ -4,6 +4,20 @@ Live exam results for the Vicumbrian Department of Education. Grading machines s
 
 Endorsed by the Taylor Swift Fan Club
 
+```text
+o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o
+|    ___ ___  ___ _____   __    _____ ___   ___    ___  ___     _____      _____ ___ _____  |
+|   / __/ _ \| _ \ __\ \ / /   |_   _/_\ \ / / |  / _ \| _ \   / __\ \    / /_ _| __|_   _| |
+|  | (_| (_) |   / _| \ V /      | |/ _ \ V /| |_| (_) |   /   \__ \\ \/\/ / | || _|  | |   |
+|   \___\___/|_|_\___| |_|       |_/_/ \_\_| |____\___/|_|_\   |___/ \_/\_/ |___|_|   |_|   |
+| '------------------------ masks -------------------------'                                |
+|                             '------------------ friendship bracelets -------------------' |
+|                                                                                           |
+|                        Endorsed by ALEX HANDLEY, core member of the                       |
+|                      Combined Corey Taylor and Taylor Swift Fan Club                      |
+o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o
+```
+
 ![The Tally Room, with every test on one live board](docs/tally-room.png)
 
 ![The live dashboard for one test](docs/dashboard.png)
@@ -27,7 +41,7 @@ It starts empty. Upload [`tests/fixtures/sample_results.xml`](tests/fixtures/sam
 docker compose --profile demo up
 ```
 
-Then open the Tally Room at http://localhost:3000/tally-room, press **Present**, and click a test.
+Then open the Tally Room at http://localhost:3000/tally-room, choose **Switch to presentation mode** (bottom right, or the screen icon in the menu), and click a test.
 
 The staff page at http://localhost:3000/review needs a passcode. For this demo it's `vicumbria-demo`.
 

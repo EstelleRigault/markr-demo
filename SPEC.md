@@ -163,7 +163,7 @@ The brief doesn't ask for this. It says to trust the summary marks "for now", wh
 - [x] **CHK-4** Keep both sets of marks with the scan, so someone can follow it up. Importing the same scan again doesn't create a second copy.
 - [x] **CHK-5** Log a warning with the test ID and number of differences, but no student details.
 - [x] **CHK-6** Metrics count records that matched, differed and weren't checked.
-- [x] **CHK-7** The tests page and each test page show how many scans need checking. Presenter mode doesn't.
+- [x] **CHK-7** Each test page has a quiet link saying how many scans need checking. The tests page and presenter mode don't show it (D41).
 - [x] **CHK-8** The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept.
 
 ### 2.13 Our addition: review page at `/review`
@@ -262,7 +262,7 @@ The whole exam season on one board, at `/tally-room`. It's where a public walk-t
 - [x] **TAL-2** A row for each of the most recently updated tests, newest first, with students, new results, spread and average. Each row opens that test.
 - [x] **TAL-3** Update every 10 seconds, with arrivals grouped together, so there's time to read the board. Rows with new results light up and slide to the top. The order holds still while someone is choosing a row. The numbers keep updating.
 - [x] **TAL-4** The API leaves groups under five out of the rows. They still count in the totals.
-- [x] **TAL-5** Presenter mode, which carries on when opening a test and coming back.
+- [x] **TAL-5** Presenter mode carries on between the Tally Room, the tests list and a test. Faint links in the bottom corner jump between them, including back to the last test opened (D43).
 - [x] **TAL-6** Screen readers hear one short, grouped sentence when results arrive, and nothing on first load.
 - [x] **TAL-7** Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused.
 
@@ -313,6 +313,9 @@ The whole exam season on one board, at `/tally-room`. It's where a public walk-t
 | D38 | The tests page is only a fast list. Remove the Detailed grid | The Tally Room does that job better, and it's less code | Agreed |
 | D39 | Update the Tally Room every 10 seconds instead of every 2. Test pages stay at 2 | Alex found the board jumped around too much to follow | Agreed |
 | D40 | Give the Tally Room two modes, Newest and All tests, instead of a "Hold order" button | With many tests, newest first only ever shows eight of them. All tests also gives anyone who wants a still board one | Proposed |
+| D41 | Keep scans to check off the tests page, and show them as a plain link on each test's own page | Alex's feedback. The tests page is for finding a test and seeing its counts, and the warnings were the brightest thing on it | Agreed |
+| D42 | Lighter design: Instrument Sans at medium weight, few boxes, and bright colour only for results, the main button and problems. A shaded answer bubble marks whatever is chosen or counted | Alex's feedback. Heavy type and solid colour everywhere competed with the results | Agreed |
+| D43 | Start presenting from an icon in the menu, or a plain "Switch to presentation mode" link in the bottom corner of the Tally Room, the tests page and each test. From Upload or Review, the icon opens the Tally Room. While presenting, that corner holds the few controls needed, kept faint. One Pause stops everything, including the ticker | Alex's feedback. The big screen should show only what's needed, but nobody should miss the mode in a demo | Agreed |
 
 ### Checking the summary marks
 
@@ -483,3 +486,5 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | Added the Tally Room (section 2.18, D36, D37). Removed the Detailed view from the tests page (LSX-2, LSX-3, D38). |
 | 16 Dec 2026 | More of Alex's design feedback: the Tally Room updates every 10 seconds (TAL-3, D39), and the review page says plainly which mark was used (REV-4). |
 | 16 Dec 2026 | The demo now has 48 tests, and the Tally Room can page through all of them (TAL-7, D40), at Alex's request. |
+| 16 Dec 2026 | Took visual weight out of every page at Alex's request: new font, more compact upload, review and tests pages, and scans to check removed from the tests page (CHK-7, D41, D42). |
+| 16 Dec 2026 | Presenter mode now covers the tests page too, with its controls moved to a faint line in the bottom corner (TAL-5, D43), at Alex's request. |
