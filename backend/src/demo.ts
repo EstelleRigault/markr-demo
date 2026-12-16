@@ -1,0 +1,94 @@
+/**
+ * Demo mode: pretends to be a room full of grading machines. Everything goes
+ * through the real /import, so the dashboards behave exactly as they would live.
+ * Only runs with `docker compose --profile demo up`.
+ */
+const target = process.env.IMPORT_URL || "http://localhost:4567/import";
+const pauseMs = Number(process.env.DEMO_PAUSE_MS) || 2500;
+
+interface Exam {
+  id: string;
+  marks: number;
+  ability: number; // typical share of marks, 0 to 1
+  spread: number;
+  weight: number; // how often its papers come through
+  target: number; // stop after this many students
+  students: number;
+}
+
+const exams: Exam[] = [
+  { id: "2031", marks: 40, ability: 0.63, spread: 0.17, weight: 6, target: 2400, students: 0 },
+  { id: "2032", marks: 25, ability: 0.48, spread: 0.14, weight: 2, target: 900, students: 0 },
+  { id: "2033", marks: 50, ability: 0.72, spread: 0.12, weight: 2, target: 900, students: 0 },
+  { id: "2034", marks: 20, ability: 0.55, spread: 0.23, weight: 2, target: 700, students: 0 },
+  { id: "2035", marks: 60, ability: 0.39, spread: 0.15, weight: 1, target: 500, students: 0 },
+  { id: "2036", marks: 30, ability: 0.81, spread: 0.11, weight: 1, target: 500, students: 0 },
+];
+
+const first = ["Ada", "Bram", "Cleo", "Dev", "Esi", "Finn", "Gus", "Hana", "Ivo", "June", "Kai", "Lena", "Milo", "Nia"];
+const last = ["Abbott", "Banerjee", "Costa", "Dunn", "Egan", "Farah", "Grieve", "Huang", "Iqbal", "Jansen", "Kaur", "Lowe"];
+const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
+const between = (low: number, high: number) => low + Math.floor(Math.random() * (high - low + 1));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function bell(): number {
+  return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+}
+
+function paper(exam: Exam, student: string, obtained: number): string {
+  // Now and then the machine's own total is out by one, so there is something to check.
+  const tallied = Math.random() < 0.01 && obtained > 0 ? obtained - 1 : obtained;
+  const answers = Array.from({ length: exam.marks }, (_, i) =>
+    `<answer question="${i}" marks-available="1" marks-awarded="${i < tallied ? 1 : 0}">${pick(["A", "B", "C", "D"])}</answer>`,
+  ).join("");
+  return `<mcq-test-result scanned-on="${new Date().toISOString()}">` +
+    `<first-name>${pick(first)}</first-name><last-name>${pick(last)}</last-name>` +
+    `<student-number>${student}</student-number><test-id>${exam.id}</test-id>${answers}` +
+    `<summary-marks available="${exam.marks}" obtained="${obtained}" /></mcq-test-result>`;
+}
+
+function batch(exam: Exam, size: number): string {
+  const papers: string[] = [];
+  for (let i = 0; i < size; i += 1) {
+    exam.students += 1;
+    const student = `${exam.id}${String(exam.students).padStart(5, "0")}`;
+    const share = Math.min(1, Math.max(0, exam.ability + bell() * exam.spread));
+    const obtained = Math.round(share * exam.marks);
+    // A folded paper scores low first, then gets scanned again.
+    if (Math.random() < 0.05) papers.push(paper(exam, student, Math.floor(obtained * 0.6)));
+    papers.push(paper(exam, student, obtained));
+  }
+  return `<?xml version="1.0" encoding="UTF-8" ?>\n<mcq-test-results>${papers.join("\n")}</mcq-test-results>`;
+}
+
+async function send(document: string): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const response = await fetch(target, {
+        method: "POST",
+        headers: { "Content-Type": "text/xml+markr" },
+        body: document,
+      });
+      if (response.ok) return;
+      console.error(`demo: ${response.status} ${await response.text()}`);
+    } catch {
+      console.error("demo: waiting for the API");
+    }
+    await wait(Math.min(attempt * 1000, 10000));
+  }
+}
+
+process.on("SIGTERM", () => process.exit(0));
+process.on("SIGINT", () => process.exit(0));
+
+console.log("demo: sending made-up results");
+for (const exam of exams) await send(batch(exam, between(40, 120)));
+
+for (;;) {
+  const open = exams.filter((exam) => exam.students < exam.target);
+  if (open.length === 0) break;
+  await wait(pauseMs * (0.5 + Math.random()));
+  const exam = pick(open.flatMap((item) => Array<Exam>(item.weight).fill(item)));
+  await send(batch(exam, between(4, 18)));
+}
+console.log("demo: all papers are in");
