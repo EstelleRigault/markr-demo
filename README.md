@@ -108,6 +108,7 @@ My skill tree points are heavily invested in product and design, and much less i
 ### Worth a look
 
 - **Presentation mode**, which is meant to feel like election night. The Minister starts in the Tally Room with every test, opens one, and can then move on to the next.
+- **The Upload page**, designed to help staff work through problems on the day. If a file is rejected, it says why, and for broken XML it shows the line where reading stopped. It also says whether anything was saved and what to do next.
 - **The Review page**, where staff follow up scans that don't add up.
 - **Accessibility.** Screen readers hear a short summary first, then the detail.
 - **Privacy.** With one result, the "average" is one student's mark. Groups under five stay off the Tally Room, and presentation mode waits for five results before showing a test's numbers. At a desk, staff see them with a warning.
