@@ -153,6 +153,7 @@ The brief says this will be "welded into critical production workflows". Here is
 | **Servers** | The database isn't reachable from outside, containers don't run as root, and queries are parameterised. Results survive a restart | Backups that are tested by restoring them, and more than one copy running |
 | **System metrics** | `GET /metrics` has Prometheus counts and timings: request speed, files rejected, and summaries that don't add up. `GET /healthz` is a health check | The same numbers in Grafana with alerts, such as "files rejected in the last five minutes". `/metrics` kept private |
 | **Product analytics** | Page views and key clicks are counted, and appear in `/metrics` as `markr_usage_total`. It records a name such as "explain", with no cookies, visitor IDs or test IDs. Counts restart with the API | PostHog, for journeys and trends. Only `track` in [`usage.tsx`](frontend/components/usage.tsx) would change |
+| **Screen readers** | Pages start with a spoken summary, have headings to jump between, and limit live updates to one every 30 seconds. Checked by ear with VoiceOver | Design the listening experience as deliberately as the visual one: what's said, in what order and how people move around, worked out with people who use screen readers every day |
 | **Errors** | The API logs each failure with its cause, and no student details. Errors in the browser aren't reported | Sentry on the website and the API, with student details removed before sending |
 
 ## Checking it
