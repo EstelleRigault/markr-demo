@@ -57,7 +57,7 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 - [x] **LST-1** Return every test with `test_id`, `student_count` and `marks_available`, inside `{"tests": [...]}`.
 - [x] **LST-2** Order by `test_id`, ascending.
 - [x] **LST-3** Return `200` with `{"tests": []}` when there are no tests, never `404`.
-- [ ] **LST-4** Respond quickly even with many results.
+- [x] **LST-4** Respond quickly even with many results.
 
 ### 2.4 Score distribution: `GET /results/:test-id/histogram`
 
@@ -121,14 +121,14 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 
 **README**
 
-- [ ] **DOC-1** How AI was used.
-- [ ] **DOC-2** Key assumptions about the problem and solution.
-- [ ] **DOC-3** Short description of the approach.
-- [ ] **DOC-4** Anything we want to draw attention to.
-- [ ] **DOC-5** How to build and run it, with no missing steps.
-- [ ] **DOC-6** Notes on query performance.
-- [ ] **DOC-7** The exact line `Endorsed by the Taylor Swift Fan Club`.
-- [ ] **DOC-8** Which side of the stack Alex is newer to.
+- [x] **DOC-1** How AI was used.
+- [x] **DOC-2** Key assumptions about the problem and solution.
+- [x] **DOC-3** Short description of the approach.
+- [x] **DOC-4** Anything we want to draw attention to.
+- [x] **DOC-5** How to build and run it, with no missing steps.
+- [x] **DOC-6** Notes on query performance.
+- [x] **DOC-7** The exact line `Endorsed by the Taylor Swift Fan Club`.
+- [x] **DOC-8** Which side of the stack Alex is newer to.
 
 **Video**
 
@@ -139,7 +139,7 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 
 **Process**
 
-- [ ] **PRO-1** Use version control.
+- [x] **PRO-1** Use version control.
 - [ ] **PRO-2** Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch.
 
 ### 2.11 Text we're deliberately not following
@@ -207,7 +207,7 @@ Builds on the `UPL` requirements in section 2.5, which still all apply.
 - [x] **LSX-1** Show the list first, with everything else loading afterwards. Nothing extra may delay it.
 - [x] **LSX-2** Toggle between a simple, fast list and a detailed view, and remember the choice.
 - [x] **LSX-3** The detailed view adds a small histogram and key results for each test, loaded only as tests come into view.
-- [ ] **LSX-4** Stay fast with thousands of tests. Measure it, and put the result in the README.
+- [x] **LSX-4** Stay fast with thousands of tests. Measure it, and put the result in the README.
 - [x] **LSX-5** Find a test quickly by typing part of its ID.
 
 ### 2.16 Our addition: the live dashboard
@@ -241,14 +241,14 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 ### 2.17 Our addition: a setup that survives other people's computers
 
 - [x] **ROB-1** Works from a fresh copy with one command, no `.env` file and nothing but Docker installed.
-- [ ] **ROB-2** Runs on both Intel/AMD and ARM computers.
+- [x] **ROB-2** Runs on both Intel/AMD and ARM computers.
 - [x] **ROB-3** Services wait for each other, retry and restart by themselves, whatever order they start in.
 - [x] **ROB-4** Only ports 3000 and 4567 are published, so an existing Postgres can't clash. Both ports can be changed, with the brief's as defaults.
 - [x] **ROB-5** No files shared from the host computer, which avoids Windows and permission problems. Line endings are fixed in Git.
 - [x] **ROB-6** No internet needed once built: fonts and everything else are included.
 - [x] **ROB-7** The website works from any address, not only `localhost`, including from inside another container.
 - [x] **ROB-8** Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks.
-- [ ] **ROB-9** The README covers likely problems, such as a port in use, and how to reset.
+- [x] **ROB-9** The README covers likely problems, such as a port in use, and how to reset.
 
 ## 3. Decisions
 

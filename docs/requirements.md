@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-120 requirements: 102 passed by automated tests, 0 checked by hand, 0 to do, 0 failing, 18 not covered.
+120 requirements: 102 passed by automated tests, 13 checked by hand, 5 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -36,7 +36,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | LST-1 | Return every test with `test_id`, `student_count` and `marks_available`, inside `{"tests": [...]}`. | Passed | Test: lists tests in order with only the fields asked for |
 | LST-2 | Order by `test_id`, ascending. | Passed | Test: lists tests in order with only the fields asked for |
 | LST-3 | Return `200` with `{"tests": []}` when there are no tests, never `404`. | Passed | Test: a new system has no tests, and says so with a 200 |
-| LST-4 | Respond quickly even with many results. | **Not covered** |  |
+| LST-4 | Respond quickly even with many results. | Checked by hand | `./measure.sh`: 8 ms with 5,001 tests. |
 
 ## 2.4 Score distribution: `GET /results/:test-id/histogram`
 
@@ -90,7 +90,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
-| OPS-1 | Statistics are fast enough that the bars don't visibly stutter during live updates. | Passed | Test: a dashboard that's up to date gets a tiny reply<br>Test: warns about small groups, and about a lost connection |
+| OPS-1 | Statistics are fast enough that the bars don't visibly stutter during live updates. | Passed | Test: a dashboard that's up to date gets a tiny reply<br>Test: warns about small groups, and about a lost connection<br>`./measure.sh`: 25 ms after new results with 200,000 students, and 1 ms otherwise. |
 | OPS-2 | Consider security. The brief raises it without details. *(Implied)* | Passed | Test: never expands XML entities, which attackers use to read files or use up memory<br>Test: treats awkward IDs as plain text |
 | OPS-3 | Consider metrics. The brief raises them without details. *(Implied)* | Passed | Test: publishes metrics, including the summary check |
 
@@ -107,20 +107,20 @@ Written by `./verify.sh`. Don't edit it by hand.
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
-| DOC-1 | How AI was used. | **Not covered** |  |
-| DOC-2 | Key assumptions about the problem and solution. | **Not covered** |  |
-| DOC-3 | Short description of the approach. | **Not covered** |  |
-| DOC-4 | Anything we want to draw attention to. | **Not covered** |  |
-| DOC-5 | How to build and run it, with no missing steps. | **Not covered** |  |
-| DOC-6 | Notes on query performance. | **Not covered** |  |
-| DOC-7 | The exact line `Endorsed by the Taylor Swift Fan Club`. | **Not covered** |  |
-| DOC-8 | Which side of the stack Alex is newer to. | **Not covered** |  |
-| VID-1 | 120 seconds maximum. | **Not covered** |  |
-| VID-2 | Alex's face and voice only, with no screencast or slides. | **Not covered** |  |
-| VID-3 | Covers AI use, key assumptions, approach, and anything to highlight. | **Not covered** |  |
-| VID-4 | Pitched at a technical audience. | **Not covered** |  |
-| PRO-1 | Use version control. | **Not covered** |  |
-| PRO-2 | Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch. | **Not covered** |  |
+| DOC-1 | How AI was used. | Checked by hand | In the README. |
+| DOC-2 | Key assumptions about the problem and solution. | Checked by hand | In the README. |
+| DOC-3 | Short description of the approach. | Checked by hand | In the README. |
+| DOC-4 | Anything we want to draw attention to. | Checked by hand | In the README. |
+| DOC-5 | How to build and run it, with no missing steps. | Checked by hand | Cloned fresh and started by following only the README. |
+| DOC-6 | Notes on query performance. | Checked by hand | In the README. |
+| DOC-7 | The exact line `Endorsed by the Taylor Swift Fan Club`. | Checked by hand | In the README. |
+| DOC-8 | Which side of the stack Alex is newer to. | Checked by hand | In the README. |
+| VID-1 | 120 seconds maximum. | To do | TO DO: Alex records the video. |
+| VID-2 | Alex's face and voice only, with no screencast or slides. | To do | TO DO: Alex records the video. |
+| VID-3 | Covers AI use, key assumptions, approach, and anything to highlight. | To do | TO DO: Alex records the video. |
+| VID-4 | Pitched at a technical audience. | To do | TO DO: Alex records the video. |
+| PRO-1 | Use version control. | Checked by hand | Git history in this repository. |
+| PRO-2 | Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch. | To do | TO DO: Alex to confirm the time spent. |
 
 ## 2.11 Text we're deliberately not following
 
@@ -175,7 +175,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | LSX-1 | Show the list first, with everything else loading afterwards. Nothing extra may delay it. | Passed | Test: the list comes with the page and doesn't wait for anything else |
 | LSX-2 | Toggle between a simple, fast list and a detailed view, and remember the choice. | Passed | Test: the detailed view loads results as they're seen, and is remembered |
 | LSX-3 | The detailed view adds a small histogram and key results for each test, loaded only as tests come into view. | Passed | Test: the detailed view loads results as they're seen, and is remembered |
-| LSX-4 | Stay fast with thousands of tests. Measure it, and put the result in the README. | **Not covered** |  |
+| LSX-4 | Stay fast with thousands of tests. Measure it, and put the result in the README. | Checked by hand | `./measure.sh`: first rows in 70 ms and all 5,001 tests listed in 0.3 seconds. |
 | LSX-5 | Find a test quickly by typing part of its ID. | Passed | Test: lists tests, finds one and links to it |
 
 ## 2.16 Our addition: the live dashboard
@@ -200,11 +200,11 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
 | ROB-1 | Works from a fresh copy with one command, no `.env` file and nothing but Docker installed. | Passed | Test: Compose uses the brief's ports and needs nothing from the host |
-| ROB-2 | Runs on both Intel/AMD and ARM computers. | **Not covered** |  |
+| ROB-2 | Runs on both Intel/AMD and ARM computers. | Checked by hand | Both images built and started for Intel/AMD and ARM. |
 | ROB-3 | Services wait for each other, retry and restart by themselves, whatever order they start in. | Passed | Test: the API outlives its database and recovers by itself |
 | ROB-4 | Only ports 3000 and 4567 are published, so an existing Postgres can't clash. Both ports can be changed, with the brief's as defaults. | Passed | Test: Compose uses the brief's ports and needs nothing from the host |
 | ROB-5 | No files shared from the host computer, which avoids Windows and permission problems. Line endings are fixed in Git. | Passed | Test: Compose uses the brief's ports and needs nothing from the host |
 | ROB-6 | No internet needed once built: fonts and everything else are included. | Passed | Test: pages load nothing from other websites |
 | ROB-7 | The website works from any address, not only `localhost`, including from inside another container. | Passed | Test: the website works from another address, and from inside another container |
 | ROB-8 | Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks. | Passed | Test: accepts harmless variations in how a document is sent |
-| ROB-9 | The README covers likely problems, such as a port in use, and how to reset. | **Not covered** |  |
+| ROB-9 | The README covers likely problems, such as a port in use, and how to reset. | Checked by hand | In the README. |
