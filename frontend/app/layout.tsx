@@ -1,0 +1,35 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/spline-sans-mono";
+import "./globals.css";
+import "./upload.css";
+import "./tests.css";
+import "./dashboard.css";
+import "./review.css";
+import { QuietRouteAnnouncer, SiteHeader } from "@/components/site-header";
+
+export const metadata: Metadata = {
+  title: { default: "Vicumbrian exam results", template: "%s | Vicumbrian exam results" },
+  description: "Live exam results for Vicumbria, marked by Markr.",
+};
+
+export const viewport: Viewport = { themeColor: "#0a2622" };
+
+// Runs before the page is drawn, so a saved light theme never flashes dark first.
+const restoreTheme = `try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark"}catch{}`;
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en-AU" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: restoreTheme }} />
+      </head>
+      <body>
+        <a className="skip" href="#main">Skip to content</a>
+        <SiteHeader />
+        <main id="main" tabIndex={-1}>{children}</main>
+        <QuietRouteAnnouncer />
+      </body>
+    </html>
+  );
+}

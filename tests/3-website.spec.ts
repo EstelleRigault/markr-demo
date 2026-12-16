@@ -1,0 +1,369 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { answers, doc, file, listen, newId, paper, sample, scores, send } from "./helpers";
+
+const open = (page: Page, id: string) => page.goto(`/tests/${encodeURIComponent(id)}`);
+const picker = (page: Page) => page.getByLabel(/xml file/i);
+const uploadButton = (page: Page) => page.getByRole("button", { name: /^upload$/i });
+
+async function checkAccessibility(page: Page) {
+  // Wait for entrance animations, because half-faded text fails contrast checks.
+  await page.waitForTimeout(1500);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`)).toEqual([]);
+}
+
+test.describe("upload page", () => {
+  test("[UPL-1] [UPL-2] [UPL-3] [UPL-8] [UPX-1] has a heading, labelled picker, instructions and a link to tests", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Upload exam results" })).toBeVisible();
+    await expect(picker(page)).toHaveAttribute("type", "file");
+    await expect(uploadButton(page)).toBeDisabled();
+    await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+    await page.getByRole("link", { name: "Tests" }).click();
+    await expect(page).toHaveURL(/\/tests$/);
+  });
+
+  test("[UPL-4] [UPL-5] [UPL-7] [UPX-3] [UPX-8] [UPX-11] [CHK-8] a good file is reported politely", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("status")).toHaveText("");
+    await picker(page).setInputFiles(file(sample, "sample.xml"));
+    await expect(page.getByText(/168 KB with 100 records for test 9863/)).toBeVisible();
+    const request = page.waitForRequest((r) => r.url().endsWith("/import"));
+    await uploadButton(page).click();
+    expect((await request).method()).toBe("POST");
+    expect((await request).headers()["content-type"]).toBe("text/xml+markr");
+    await expect(page.getByRole("status")).toContainText("100 records imported");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByText(/Rescans are merged, so the number of students may be lower/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "This session" }).getByRole("listitem")).toContainText(["sample.xml"]);
+    await page.getByRole("link", { name: "Watch test 9863" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("9863");
+  });
+
+  test("[UPL-6] [UPL-7] [UPX-4] [UPX-9] a bad file raises an alert and can be retried", async ({ page }) => {
+    await page.goto("/");
+    await picker(page).setInputFiles(file("<exam/>"));
+    await expect(page.getByText(/doesn't look like an exam results file/)).toBeVisible();
+    await uploadButton(page).click();
+    await expect(page.getByRole("alert")).toContainText("expected <mcq-test-results> but found <exam>");
+    await expect(page.getByRole("alert")).toContainText("Nothing from this file was saved");
+    await expect(page.getByRole("status")).toHaveText("");
+    await expect(uploadButton(page)).toBeEnabled();
+  });
+
+  test("[UPL-3] [UPX-4] an empty file can't be sent", async ({ page }) => {
+    await page.goto("/");
+    await picker(page).setInputFiles(file(""));
+    await expect(page.getByText("This file is empty")).toBeVisible();
+    await expect(uploadButton(page)).toBeDisabled();
+  });
+
+  test("[UPX-2] files can be dropped, one at a time", async ({ page }) => {
+    await page.goto("/");
+    const drop = (count: number) =>
+      page.locator(".drop").evaluate((zone, n) => {
+        const data = new DataTransfer();
+        for (let i = 0; i < n; i += 1) data.items.add(new File(["<mcq-test-results>"], `dropped-${i}.xml`));
+        zone.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+      }, count);
+    await drop(3);
+    await expect(page.getByText(/You dropped 3 files. Add one at a time/)).toBeVisible();
+    await expect(uploadButton(page)).toBeDisabled();
+    await drop(1);
+    await expect(page.getByText("dropped-0.xml")).toBeVisible();
+    await expect(uploadButton(page)).toBeEnabled();
+  });
+
+  test("[UPX-5] [UPX-6] [UPX-7] a slow upload shows its stage and a silent timer, and can't be sent twice", async ({ page }) => {
+    const said = await listen(page);
+    let requests = 0;
+    await page.route("**/import", async (route) => {
+      requests += 1;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    await page.goto("/");
+    await picker(page).setInputFiles(file(scores(newId(), [5])));
+    await uploadButton(page).click();
+    await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();
+    await expect(page.getByRole("progressbar", { name: "File sent" })).toBeVisible();
+    await expect(page.locator(".timer")).toHaveText(/^1\.\ds$/);
+    await page.locator("form").dispatchEvent("submit");
+    await expect(page.getByRole("status")).toContainText("1 record imported");
+    expect(requests).toBe(1);
+    expect(new Set(await said()).size).toBe(1);
+  });
+
+  test("[UPX-10] a dropped connection is reported honestly", async ({ page }) => {
+    await page.route("**/import", (route) => route.abort());
+    await page.goto("/");
+    await picker(page).setInputFiles(file(scores(newId(), [5])));
+    await uploadButton(page).click();
+    await expect(page.getByRole("alert")).toContainText("We can't tell whether this file was saved. It's safe to send it again");
+  });
+});
+
+test.describe("tests page", () => {
+  test("[TST-1] [TST-2] [TST-3] [LSX-5] lists tests, finds one and links to it", async ({ page }) => {
+    const id = newId("find");
+    await send(scores(id, [1, 2, 3]));
+    await page.goto("/tests");
+    await expect(page.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
+    await page.getByLabel("Find a test").fill(id);
+    const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: id }) });
+    await expect(row.getByRole("cell").nth(0)).toHaveText("3");
+    await expect(row.getByRole("cell").nth(1)).toHaveText("10");
+    await page.getByRole("link", { name: id }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(id);
+  });
+
+  test("[LSX-1] the list comes with the page and doesn't wait for anything else", async ({ page, request }) => {
+    const id = `0-${newId("early")}`;
+    await send(scores(id, [5]));
+    expect(await (await request.get("/tests")).text()).toContain(id);
+    await page.route("**/api/**", (route) => route.abort());
+    await page.goto("/tests");
+    await expect(page.getByRole("link", { name: id })).toBeVisible();
+  });
+
+  test("[LSX-2] [LSX-3] the detailed view loads results as they're seen, and is remembered", async ({ page }) => {
+    const id = newId("detail");
+    await send(scores(id, [5, 5, 6, 7, 8, 9]));
+    await page.goto("/tests");
+    await page.getByRole("button", { name: "Detailed" }).click();
+    await page.getByLabel("Find a test").fill(id);
+    await expect(page.getByRole("listitem").filter({ hasText: id })).toContainText("66.7% average");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Detailed" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("[CHK-7] [CHK-8] shows merged scans and scans to check, but the big screen doesn't", async ({ page }) => {
+    const id = newId("check");
+    await send(doc(paper({ test: id, obtained: 9, extra: answers(6, 10) }), paper({ test: id, obtained: 4 })));
+    await page.goto("/tests");
+    await page.getByLabel("Find a test").fill(id);
+    await expect(page.getByRole("row").nth(1)).toContainText("2 scans, 1 merged");
+    await expect(page.getByRole("row").nth(1)).toContainText("1 scan to check");
+    await open(page, id);
+    await expect(page.getByText("to check")).toHaveCount(0);
+  });
+});
+
+test.describe("test page", () => {
+  test("[DET-1] [DET-2] [DSH-1] shows all eight statistics, each named by its label", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [2, 4, 4, 4, 5, 5, 7, 9]));
+    await open(page, id);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(id);
+    const expected = { "Mean 50%": "50%", "Count 8": "8", "Minimum min 20%": "20%", "Maximum max 90%": "90%", "Lower quartile p25 40%": "40%", "Median p50 45%": "45%", "Upper quartile p75 55%": "55%", "Standard deviation stddev 20%": "20%" };
+    for (const [name, value] of Object.entries(expected)) {
+      const stat = page.getByRole("group", { name, exact: true });
+      await expect(stat).toHaveText(value);
+      await expect(page.locator("dd").filter({ has: stat })).toHaveCount(1);
+    }
+  });
+
+  test("[DET-3] [DET-4] [DET-5] [DSH-10] the histogram is named and every bar describes itself", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [0, 1, 7, 9, 10]));
+    await open(page, id);
+    const chart = page.getByRole("figure", { name: /histogram/i });
+    const bars = chart.getByRole("img");
+    await expect(bars).toHaveCount(10);
+    await expect(bars.nth(0)).toHaveAccessibleName("0% to 10%: 1 student");
+    await expect(bars.nth(2)).toHaveAccessibleName("20% to 30%: 0 students");
+    await expect(bars.nth(9)).toHaveAccessibleName("90% to 100%: 2 students");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(chart).toContainText("Average");
+    await expect(chart).toContainText("Middle half of students");
+    await expect(chart).toContainText("Typical spread around the average");
+  });
+
+  test("[DET-7] [DET-8] [DET-9] [DET-10] [DSH-4] [DSH-8] updates itself, speaks once, and is silent before that", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5, 5, 5, 5, 5]));
+    const said = await listen(page);
+    await open(page, id);
+    const refreshed = page.locator(".refreshed");
+    await expect(refreshed).toContainText(/Last refreshed \d/);
+    const before = await refreshed.textContent();
+    await page.waitForTimeout(5000);
+    expect(await refreshed.textContent()).not.toBe(before);
+    expect(await said()).toEqual([]);
+
+    const sent = Date.now();
+    await send(doc(paper({ test: id, student: "90", obtained: 10 }), paper({ test: id, student: "91", obtained: 10 })));
+    await expect(page.getByRole("group", { name: /count/i })).toContainText("7");
+    expect(Date.now() - sent).toBeLessThan(10_000);
+    await expect(page.getByRole("status")).toHaveText("2 new results. 7 students so far, mean 64.3%.");
+    await expect(page.locator(".stat-mean .delta")).toHaveText("▲ up 14.3");
+    await page.waitForTimeout(3000);
+    expect(new Set(await said()).size).toBe(1);
+  });
+
+  test("[DET-6] an unknown test says so, links back, and opens when results arrive", async ({ page }) => {
+    const id = newId("later");
+    const response = await open(page, id);
+    expect(response!.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Test not found" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: /tests/i })).toHaveAttribute("href", "/tests");
+    await send(scores(id, [5]));
+    await expect(page.getByRole("heading", { level: 1, name: `Test ${id}` })).toBeVisible();
+  });
+
+  test("[DET-11] [DSH-7] nothing moves when reduced motion is on", async ({ browser }) => {
+    const id = newId();
+    await send(scores(id, [5, 6, 7, 8, 9]));
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await open(page, id);
+    const moving = () => page.evaluate(() => document.getAnimations().length);
+    expect(await moving()).toBe(0);
+    await send(scores(id, [5, 6, 7, 8, 9, 10, 10]));
+    await expect(page.getByRole("group", { name: /count/i })).toHaveText("7");
+    expect(await moving()).toBe(0);
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    await page.close();
+  });
+
+  test("[DSH-2] [DSH-5] [DSH-6] Latest lists real deliveries as groups", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5, 5, 5, 5, 5]));
+    await send(scores(id, [7, 5, 5, 5, 5, 8, 8]));
+    await open(page, id);
+    await page.getByRole("button", { name: "Latest" }).click();
+    const feed = page.getByRole("region", { name: "Just in" }).getByRole("listitem");
+    await expect(feed).toHaveCount(2);
+    await expect(feed.first()).toContainText("2 new results");
+    await expect(feed.first()).toContainText("1 mark raised by rescans");
+    await expect(page.locator("body")).not.toContainText("Austen");
+  });
+
+  test("[DSH-2] [DSH-9] [DSH-11] Explain describes each number and calls percentiles by their right name", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [2, 4, 4, 4, 5, 5, 7, 9]));
+    await open(page, id);
+    await page.getByRole("button", { name: "Explain" }).click();
+    for (const [title, sentence] of [
+      ["The average score", "each student gets 50%"],
+      ["The student in the middle", "the one in the middle has 45%"],
+      ["A quarter of the way up", "A quarter of students scored 40% or less"],
+      ["Three quarters of the way up", "The middle half sit between 40% and 55%"],
+      ["How spread out scores are", "about 20 points either side of the average"],
+      ["The lowest score", "Nobody has scored below 20%"],
+      ["The highest score", "The top score so far is 90%"],
+      ["Students so far", "These numbers cover 8 students"],
+    ] as const) {
+      await page.getByRole("button", { name: title }).click();
+      await expect(page.getByText(sentence)).toBeVisible();
+    }
+    await expect(page.locator("body")).not.toContainText(/confidence/i);
+  });
+
+  test("[DSH-2] [DSH-6] Compare shows other tests, except ones small enough to identify someone", async ({ page }) => {
+    const [id, other, tiny] = [newId(), newId("other"), newId("tiny")];
+    await send(doc(...[id, other].flatMap((t) => [1, 2, 3, 4, 5].map((s) => paper({ test: t, student: String(s) }))), paper({ test: tiny })));
+    await open(page, id);
+    await page.getByRole("button", { name: "Compare" }).click();
+    const list = page.getByRole("region", { name: /beside the most recently updated/ });
+    await expect(list.getByRole("link").first()).toBeVisible();
+    await expect(list).not.toContainText(tiny);
+  });
+
+  test("[DSH-3] [DSH-7] presenter mode moves with the keyboard and can be paused", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5, 6, 7, 8, 9]));
+    await open(page, id);
+    await page.getByRole("button", { name: "Pause ticker" }).click();
+    await expect(page.locator(".ticker-belt")).toHaveCSS("animation-play-state", "paused");
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-presenting");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("button", { name: "Latest" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    await page.getByRole("button", { name: "Exit" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-presenting");
+  });
+
+  test("[OPS-1] warns about small groups, and about a lost connection", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5]));
+    await open(page, id);
+    await expect(page.getByText(/With only 1 result, these numbers could reveal/)).toBeVisible();
+    await page.route("**/live", (route) => route.abort());
+    await expect(page.getByText("Connection lost.")).toBeVisible();
+    await expect(page.getByRole("group", { name: /mean/i })).toContainText("50%");
+  });
+});
+
+test.describe("review page", () => {
+  test("[REV-1] [REV-2] [REV-3] [REV-4] [REV-5] [REV-7] staff can follow up a scan, with names hidden until asked for", async ({ page }) => {
+    const id = newId("rev");
+    await send(doc(
+      paper({ test: id, student: "77001", obtained: 4, first: "Jo", last: "Marchbank" }),
+      paper({ test: id, student: "77001", obtained: 9, first: "Amy", last: "Quillfeather", extra: answers(6, 10) }),
+    ));
+    await page.goto("/review");
+    await page.getByLabel("Staff passcode").fill("nope");
+    await page.getByRole("button", { name: "Open review" }).click();
+    await expect(page.getByRole("alert")).toContainText("isn't right");
+    await page.getByLabel("Staff passcode").fill("vicumbria-demo");
+    await page.getByRole("button", { name: "Open review" }).click();
+    await page.getByLabel("Test ID").fill(id);
+    await page.getByLabel("Student number or surname").fill("quill");
+    const card = page.getByRole("listitem").filter({ hasText: "Student 77001" });
+    await expect(card.getByRole("row")).toHaveCount(3);
+    await expect(card).toContainText("counted as 9 out of 10");
+    await expect(card).toContainText("Names differ");
+    await expect(card.getByRole("row").filter({ hasText: "Counted" })).toContainText("6 out of 10");
+    await expect(page.locator("body")).not.toContainText("Quillfeather");
+    await page.getByLabel("Show names").check();
+    await expect(card).toContainText("Amy Quillfeather");
+    await page.reload();
+    await expect(page.getByLabel("Show names")).not.toBeChecked();
+    await page.getByLabel("Only scans to check").check();
+    await page.getByLabel("Test ID").fill(id);
+    await expect(card).toBeVisible();
+  });
+
+  test("[REV-6] the big-screen page never links to review", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [5]));
+    await open(page, id);
+    await expect(page.locator('a[href*="review"]')).toHaveCount(0);
+  });
+});
+
+test.describe("automated accessibility checks", () => {
+  for (const theme of ["dark", "light"]) {
+    test(`[DET-2] [DET-3] every page passes in the ${theme} theme`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const id = newId();
+      await send(doc(...[4, 5, 6, 7, 8, 9].map((o, i) => paper({ test: id, student: String(i), obtained: o, extra: answers(i ? o : 1, 10) }))));
+      await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+      await page.goto("/");
+      await picker(page).setInputFiles(file("<exam/>"));
+      await uploadButton(page).click();
+      await expect(page.getByRole("alert")).toBeVisible();
+      await checkAccessibility(page);
+      await page.goto("/tests");
+      await page.getByLabel("Find a test").fill(id);
+      await checkAccessibility(page);
+      await page.getByRole("button", { name: "Detailed" }).click();
+      await checkAccessibility(page);
+      await open(page, id);
+      for (const view of ["Live", "Latest", "Explain", "Compare"]) {
+        await page.getByRole("button", { name: view, exact: true }).click();
+        await checkAccessibility(page);
+      }
+      await page.goto("/review");
+      await page.getByLabel("Staff passcode").fill("vicumbria-demo");
+      await page.getByRole("button", { name: "Open review" }).click();
+      await page.getByLabel("Test ID").fill(id);
+      await expect(page.getByText("Doesn't match")).toBeVisible();
+      await checkAccessibility(page);
+    });
+  }
+});

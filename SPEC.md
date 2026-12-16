@@ -33,89 +33,89 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 
 ### 2.1 Importing results: `POST /import`
 
-- [ ] **IMP-1** Accept XML sent with `Content-Type: text/xml+markr`.
-- [ ] **IMP-2** On success, return `200` with the number of records imported, such as `{"imported": 2}`.
-- [ ] **IMP-3** On any kind of failure, return `400` with a message, such as `{"error": "Invalid XML format"}`.
-- [ ] **IMP-4** If a document is missing important information, reject all of it and save nothing.
-- [ ] **IMP-5** If a student appears more than once for a test, keep their highest score. Only valid scores count: impossible marks are rejected before this step (D19).
-- [ ] **IMP-6** If a rescan reports different available marks, keep the highest.
-- [ ] **IMP-7** Handle duplicates both within one request and across separate requests.
-- [ ] **IMP-8** Take scores from `<summary-marks>`. The brief says `<answer>` elements can be ignored, and they never affect a score. We do use them for a check of our own: see section 2.12.
-- [ ] **IMP-9** Ignore unexpected extra fields.
-- [ ] **IMP-10** Reject other kinds of XML document. *(Implied)*
-- [ ] **IMP-11** Save results permanently, so they survive the service stopping at any time.
-- [ ] **IMP-12** Use plain HTTP. The brief says to ignore SSL.
+- [x] **IMP-1** Accept XML sent with `Content-Type: text/xml+markr`.
+- [x] **IMP-2** On success, return `200` with the number of records imported, such as `{"imported": 2}`.
+- [x] **IMP-3** On any kind of failure, return `400` with a message, such as `{"error": "Invalid XML format"}`.
+- [x] **IMP-4** If a document is missing important information, reject all of it and save nothing.
+- [x] **IMP-5** If a student appears more than once for a test, keep their highest score. Only valid scores count: impossible marks are rejected before this step (D19).
+- [x] **IMP-6** If a rescan reports different available marks, keep the highest.
+- [x] **IMP-7** Handle duplicates both within one request and across separate requests.
+- [x] **IMP-8** Take scores from `<summary-marks>`. The brief says `<answer>` elements can be ignored, and they never affect a score. We do use them for a check of our own: see section 2.12.
+- [x] **IMP-9** Ignore unexpected extra fields.
+- [x] **IMP-10** Reject other kinds of XML document. *(Implied)*
+- [x] **IMP-11** Save results permanently, so they survive the service stopping at any time.
+- [x] **IMP-12** Use plain HTTP. The brief says to ignore SSL.
 
 ### 2.2 Test statistics: `GET /results/:test-id/aggregate`
 
-- [ ] **AGG-1** Return `mean`, `stddev`, `min`, `max`, `p25`, `p50`, `p75` and `count`.
-- [ ] **AGG-2** Express every statistic except `count` as a percentage of available marks, from 0 to 100, as a decimal number.
-- [ ] **AGG-3** Return `200` for a known test, and `404` with `{"error":"Not found"}` for an unknown one.
+- [x] **AGG-1** Return `mean`, `stddev`, `min`, `max`, `p25`, `p50`, `p75` and `count`.
+- [x] **AGG-2** Express every statistic except `count` as a percentage of available marks, from 0 to 100, as a decimal number.
+- [x] **AGG-3** Return `200` for a known test, and `404` with `{"error":"Not found"}` for an unknown one.
 
 ### 2.3 List of tests: `GET /tests`
 
-- [ ] **LST-1** Return every test with `test_id`, `student_count` and `marks_available`, inside `{"tests": [...]}`.
-- [ ] **LST-2** Order by `test_id`, ascending.
-- [ ] **LST-3** Return `200` with `{"tests": []}` when there are no tests, never `404`.
+- [x] **LST-1** Return every test with `test_id`, `student_count` and `marks_available`, inside `{"tests": [...]}`.
+- [x] **LST-2** Order by `test_id`, ascending.
+- [x] **LST-3** Return `200` with `{"tests": []}` when there are no tests, never `404`.
 - [ ] **LST-4** Respond quickly even with many results.
 
 ### 2.4 Score distribution: `GET /results/:test-id/histogram`
 
-- [ ] **HIS-1** Return ten bins of ten percentage points each, with `lower_pct`, `upper_pct` and `count`, plus a `total`.
-- [ ] **HIS-2** Always include all ten bins, even when empty.
-- [ ] **HIS-3** Count a score on a boundary in the higher bin, so 10% goes in 10-20. *(Implied)*
-- [ ] **HIS-4** Count 100% in the last bin, 90-100.
-- [ ] **HIS-5** Return `404` with `{"error":"Not found"}` for an unknown test.
+- [x] **HIS-1** Return ten bins of ten percentage points each, with `lower_pct`, `upper_pct` and `count`, plus a `total`.
+- [x] **HIS-2** Always include all ten bins, even when empty.
+- [x] **HIS-3** Count a score on a boundary in the higher bin, so 10% goes in 10-20. *(Implied)*
+- [x] **HIS-4** Count 100% in the last bin, 90-100.
+- [x] **HIS-5** Return `404` with `{"error":"Not found"}` for an unknown test.
 
 ### 2.5 Upload page: `/`
 
-- [ ] **UPL-1** Clear heading, along the lines of "Upload exam results".
-- [ ] **UPL-2** XML file picker with a clearly associated label.
-- [ ] **UPL-3** "Upload" button that can't send an empty request.
-- [ ] **UPL-4** Send the file to `/import` with `Content-Type: text/xml+markr`.
-- [ ] **UPL-5** On success, show a polite status announcement with the number of records imported.
-- [ ] **UPL-6** On failure, show an attention-grabbing alert explaining what went wrong.
-- [ ] **UPL-7** Keep success and failure in separate channels, so screen readers announce a failure as a problem.
-- [ ] **UPL-8** Link to the tests page.
+- [x] **UPL-1** Clear heading, along the lines of "Upload exam results".
+- [x] **UPL-2** XML file picker with a clearly associated label.
+- [x] **UPL-3** "Upload" button that can't send an empty request.
+- [x] **UPL-4** Send the file to `/import` with `Content-Type: text/xml+markr`.
+- [x] **UPL-5** On success, show a polite status announcement with the number of records imported.
+- [x] **UPL-6** On failure, show an attention-grabbing alert explaining what went wrong.
+- [x] **UPL-7** Keep success and failure in separate channels, so screen readers announce a failure as a problem.
+- [x] **UPL-8** Link to the tests page.
 
 ### 2.6 Tests page: `/tests`
 
-- [ ] **TST-1** Clear heading, along the lines of "Tests".
-- [ ] **TST-2** List or table of every test, showing `test_id`, `student_count` and `marks_available`.
-- [ ] **TST-3** Each row links to that test's page, and the link's accessible name includes the `test_id`.
-- [ ] **TST-4** Empty state with a link back to the upload page.
+- [x] **TST-1** Clear heading, along the lines of "Tests".
+- [x] **TST-2** List or table of every test, showing `test_id`, `student_count` and `marks_available`.
+- [x] **TST-3** Each row links to that test's page, and the link's accessible name includes the `test_id`.
+- [x] **TST-4** Empty state with a link back to the upload page.
 
 ### 2.7 Test detail page: `/tests/:test-id`
 
 **Content**
 
-- [ ] **DET-1** Heading that contains the `test_id`.
-- [ ] **DET-2** All eight statistics, each tied to its label in code, so a screen reader reads them together.
-- [ ] **DET-3** Histogram with an accessible name.
-- [ ] **DET-4** Each bar is a real page element (SVG or HTML), not a picture or canvas.
-- [ ] **DET-5** Each bar describes its score range and number of students to a screen reader.
-- [ ] **DET-6** "Not found" state for an unknown test, with a link back to `/tests`.
+- [x] **DET-1** Heading that contains the `test_id`.
+- [x] **DET-2** All eight statistics, each tied to its label in code, so a screen reader reads them together.
+- [x] **DET-3** Histogram with an accessible name.
+- [x] **DET-4** Each bar is a real page element (SVG or HTML), not a picture or canvas.
+- [x] **DET-5** Each bar describes its score range and number of students to a screen reader.
+- [x] **DET-6** "Not found" state for an unknown test, with a link back to `/tests`.
 
 **Live updates**
 
-- [ ] **DET-7** Show newly imported results within 10 seconds, without a manual refresh.
-- [ ] **DET-8** Tell screen-reader users when new results arrive.
-- [ ] **DET-9** Announce nothing on first load, including "Loading…" or the current statistics.
-- [ ] **DET-10** Show a visible "last refreshed" indicator, separate from the announcement and never read out automatically.
-- [ ] **DET-11** When `prefers-reduced-motion: reduce` is set, remove animations or make them instant.
+- [x] **DET-7** Show newly imported results within 10 seconds, without a manual refresh.
+- [x] **DET-8** Tell screen-reader users when new results arrive.
+- [x] **DET-9** Announce nothing on first load, including "Loading…" or the current statistics.
+- [x] **DET-10** Show a visible "last refreshed" indicator, separate from the announcement and never read out automatically.
+- [x] **DET-11** When `prefers-reduced-motion: reduce` is set, remove animations or make them instant.
 
 ### 2.8 Speed, security and monitoring
 
-- [ ] **OPS-1** Statistics are fast enough that the bars don't visibly stutter during live updates.
-- [ ] **OPS-2** Consider security. The brief raises it without details. *(Implied)*
-- [ ] **OPS-3** Consider metrics. The brief raises them without details. *(Implied)*
+- [x] **OPS-1** Statistics are fast enough that the bars don't visibly stutter during live updates.
+- [x] **OPS-2** Consider security. The brief raises it without details. *(Implied)*
+- [x] **OPS-3** Consider metrics. The brief raises them without details. *(Implied)*
 
 ### 2.9 Running it
 
-- [ ] **RUN-1** `docker-compose.yml` at the project root. Non-negotiable.
-- [ ] **RUN-2** `docker compose up` starts everything.
-- [ ] **RUN-3** API on port `4567`.
-- [ ] **RUN-4** Website on port `3000`.
+- [x] **RUN-1** `docker-compose.yml` at the project root. Non-negotiable.
+- [x] **RUN-2** `docker compose up` starts everything.
+- [x] **RUN-3** API on port `4567`.
+- [x] **RUN-4** Website on port `3000`.
 
 ### 2.10 What we hand in
 
@@ -157,26 +157,26 @@ The supplied files contain text that looks planted to catch AI agents. It affect
 
 The brief doesn't ask for this. It says to trust the summary marks "for now", while admitting they may be wrong. We follow that for scores, but flag any that don't add up.
 
-- [ ] **CHK-1** For each record with answers, add up the marks awarded and marks available, and compare both with the summary.
-- [ ] **CHK-2** A difference never changes a score, rejects a document or alters the response from `/import`.
-- [ ] **CHK-3** Records with missing or unreadable answers count as "not checked", not as a difference.
-- [ ] **CHK-4** Keep both sets of marks with the scan, so someone can follow it up. Importing the same scan again doesn't create a second copy.
-- [ ] **CHK-5** Log a warning with the test ID and number of differences, but no student details.
-- [ ] **CHK-6** Metrics count records that matched, differed and weren't checked.
-- [ ] **CHK-7** The tests page shows how many scans need checking for each test. The big-screen test page doesn't.
-- [ ] **CHK-8** The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept.
+- [x] **CHK-1** For each record with answers, add up the marks awarded and marks available, and compare both with the summary.
+- [x] **CHK-2** A difference never changes a score, rejects a document or alters the response from `/import`.
+- [x] **CHK-3** Records with missing or unreadable answers count as "not checked", not as a difference.
+- [x] **CHK-4** Keep both sets of marks with the scan, so someone can follow it up. Importing the same scan again doesn't create a second copy.
+- [x] **CHK-5** Log a warning with the test ID and number of differences, but no student details.
+- [x] **CHK-6** Metrics count records that matched, differed and weren't checked.
+- [x] **CHK-7** The tests page shows how many scans need checking for each test. The big-screen test page doesn't.
+- [x] **CHK-8** The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept.
 
 ### 2.13 Our addition: review page at `/review`
 
 For staff following up a question about a student or scan. It's an extra page beyond the three in the brief.
 
-- [ ] **REV-1** Ask for a staff passcode before showing anything. The API checks it too, so calling port 4567 directly doesn't get around it.
-- [ ] **REV-2** Search by student number or surname, and filter by test or by scans that need checking.
-- [ ] **REV-3** Show every scan: names, student number, test, scan time, summary marks and tallied marks.
-- [ ] **REV-4** Show scans for the same student number together, so different names stand out, and mark where the kept marks came from.
-- [ ] **REV-5** Read only. Fixing a result is outside this build.
-- [ ] **REV-6** Never link to it from the big-screen test page, and keep student details out of logs.
-- [ ] **REV-7** A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans.
+- [x] **REV-1** Ask for a staff passcode before showing anything. The API checks it too, so calling port 4567 directly doesn't get around it.
+- [x] **REV-2** Search by student number or surname, and filter by test or by scans that need checking.
+- [x] **REV-3** Show every scan: names, student number, test, scan time, summary marks and tallied marks.
+- [x] **REV-4** Show scans for the same student number together, so different names stand out, and mark where the kept marks came from.
+- [x] **REV-5** Read only. Fixing a result is outside this build.
+- [x] **REV-6** Never link to it from the big-screen test page, and keep student details out of logs.
+- [x] **REV-7** A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans.
 
 ### 2.14 Our addition: a fuller upload page
 
@@ -184,31 +184,31 @@ Builds on the `UPL` requirements in section 2.5, which still all apply.
 
 **Before uploading**
 
-- [ ] **UPX-1** Short numbered instructions: what file to use, what happens to it, and that rescans are merged.
-- [ ] **UPX-2** Two ways to add a file: drop it on the page or choose it with the standard file picker. Both work the same way, and keyboard users never need to drag. If someone drops several files, explain that it's one at a time instead of silently picking one.
-- [ ] **UPX-3** Once a file is chosen, show its name, size, number of records and test IDs, with buttons to change or remove it. Show no student details.
-- [ ] **UPX-4** Warn if the file looks wrong, but still allow the upload. The API makes the final decision. Only a missing or empty file blocks the button.
+- [x] **UPX-1** Short numbered instructions: what file to use, what happens to it, and that rescans are merged.
+- [x] **UPX-2** Two ways to add a file: drop it on the page or choose it with the standard file picker. Both work the same way, and keyboard users never need to drag. If someone drops several files, explain that it's one at a time instead of silently picking one.
+- [x] **UPX-3** Once a file is chosen, show its name, size, number of records and test IDs, with buttons to change or remove it. Show no student details.
+- [x] **UPX-4** Warn if the file looks wrong, but still allow the upload. The API makes the final decision. Only a missing or empty file blocks the button.
 
 **During the upload**
 
-- [ ] **UPX-5** Show each stage: sending, then checking and saving. Show real progress while sending, and never fake progress or add delays.
-- [ ] **UPX-6** Show a running timer. Screen readers don't hear it tick.
-- [ ] **UPX-7** Prevent the same upload being sent twice by accident.
+- [x] **UPX-5** Show each stage: sending, then checking and saving. Show real progress while sending, and never fake progress or add delays.
+- [x] **UPX-6** Show a running timer. Screen readers don't hear it tick.
+- [x] **UPX-7** Prevent the same upload being sent twice by accident.
 
 **After the upload**
 
-- [ ] **UPX-8** Success shows the records imported, time taken, links to the affected tests, and "Upload another file".
-- [ ] **UPX-9** Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry.
-- [ ] **UPX-10** If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again.
-- [ ] **UPX-11** List the uploads made since the page was opened, with file name, time, result and record count.
+- [x] **UPX-8** Success shows the records imported, time taken, links to the affected tests, and "Upload another file".
+- [x] **UPX-9** Failure shows the reason, including the record if known, says nothing was saved, and gives a next step. The file stays selected so it's easy to retry.
+- [x] **UPX-10** If the connection drops, say we can't confirm whether the file was saved and that it's safe to upload it again.
+- [x] **UPX-11** List the uploads made since the page was opened, with file name, time, result and record count.
 
 ### 2.15 Our addition: a fast, useful tests page
 
-- [ ] **LSX-1** Show the list first, with everything else loading afterwards. Nothing extra may delay it.
-- [ ] **LSX-2** Toggle between a simple, fast list and a detailed view, and remember the choice.
-- [ ] **LSX-3** The detailed view adds a small histogram and key results for each test, loaded only as tests come into view.
+- [x] **LSX-1** Show the list first, with everything else loading afterwards. Nothing extra may delay it.
+- [x] **LSX-2** Toggle between a simple, fast list and a detailed view, and remember the choice.
+- [x] **LSX-3** The detailed view adds a small histogram and key results for each test, loaded only as tests come into view.
 - [ ] **LSX-4** Stay fast with thousands of tests. Measure it, and put the result in the README.
-- [ ] **LSX-5** Find a test quickly by typing part of its ID.
+- [x] **LSX-5** Find a test quickly by typing part of its ID.
 
 ### 2.16 Our addition: the live dashboard
 
@@ -216,38 +216,38 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 
 **Views**
 
-- [ ] **DSH-1** The default view of `/tests/:test-id` always has all eight statistics and the histogram.
-- [ ] **DSH-2** Views to switch between: **Live** (the default), **Latest** (what just changed), **Explain** (what the numbers mean) and **Compare** (this test against the others).
-- [ ] **DSH-3** Presenter mode: full screen, with larger type, that can move through the views by itself. Off by default, with a pause button and keyboard controls.
+- [x] **DSH-1** The default view of `/tests/:test-id` always has all eight statistics and the histogram.
+- [x] **DSH-2** Views to switch between: **Live** (the default), **Latest** (what just changed), **Explain** (what the numbers mean) and **Compare** (this test against the others).
+- [x] **DSH-3** Presenter mode: full screen, with larger type, that can move through the views by itself. Off by default, with a pause button and keyboard controls.
 
 **Feeling alive**
 
-- [ ] **DSH-4** When results arrive, numbers roll, bars grow and changed items pulse once. Show the change, such as "average up 0.4".
-- [ ] **DSH-5** A ticker and activity feed built from real changes only. Never invent activity.
-- [ ] **DSH-6** The feed describes groups, such as "12 new results", and never an individual student or mark.
-- [ ] **DSH-7** Anything that moves by itself can be paused, and is still with reduced motion.
-- [ ] **DSH-8** Screen readers get one short announcement per change, not the ticker, the feed or rolling numbers.
+- [x] **DSH-4** When results arrive, numbers roll, bars grow and changed items pulse once. Show the change, such as "average up 0.4".
+- [x] **DSH-5** A ticker and activity feed built from real changes only. Never invent activity.
+- [x] **DSH-6** The feed describes groups, such as "12 new results", and never an individual student or mark.
+- [x] **DSH-7** Anything that moves by itself can be paused, and is still with reduced motion.
+- [x] **DSH-8** Screen readers get one short announcement per change, not the ticker, the feed or rolling numbers.
 
 **Explaining the numbers**
 
-- [ ] **DSH-9** A plain-English description for every statistic, using the test's real numbers, such as "Half of students scored between 40% and 60%".
-- [ ] **DSH-10** Show the average, middle half and spread on the histogram itself.
-- [ ] **DSH-11** Call p25, p50 and p75 percentiles, not confidence intervals. They describe where students scored, not how certain we are.
+- [x] **DSH-9** A plain-English description for every statistic, using the test's real numbers, such as "Half of students scored between 40% and 60%".
+- [x] **DSH-10** Show the average, middle half and spread on the histogram itself.
+- [x] **DSH-11** Call p25, p50 and p75 percentiles, not confidence intervals. They describe where students scored, not how certain we are.
 
 **Showing it off**
 
-- [ ] **DSH-12** An optional demo mode sends made-up results for several tests through the real `/import`. It never runs by default, so automated tests start with an empty system.
+- [x] **DSH-12** An optional demo mode sends made-up results for several tests through the real `/import`. It never runs by default, so automated tests start with an empty system.
 
 ### 2.17 Our addition: a setup that survives other people's computers
 
-- [ ] **ROB-1** Works from a fresh copy with one command, no `.env` file and nothing but Docker installed.
+- [x] **ROB-1** Works from a fresh copy with one command, no `.env` file and nothing but Docker installed.
 - [ ] **ROB-2** Runs on both Intel/AMD and ARM computers.
-- [ ] **ROB-3** Services wait for each other, retry and restart by themselves, whatever order they start in.
-- [ ] **ROB-4** Only ports 3000 and 4567 are published, so an existing Postgres can't clash. Both ports can be changed, with the brief's as defaults.
-- [ ] **ROB-5** No files shared from the host computer, which avoids Windows and permission problems. Line endings are fixed in Git.
-- [ ] **ROB-6** No internet needed once built: fonts and everything else are included.
-- [ ] **ROB-7** The website works from any address, not only `localhost`, including from inside another container.
-- [ ] **ROB-8** Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks.
+- [x] **ROB-3** Services wait for each other, retry and restart by themselves, whatever order they start in.
+- [x] **ROB-4** Only ports 3000 and 4567 are published, so an existing Postgres can't clash. Both ports can be changed, with the brief's as defaults.
+- [x] **ROB-5** No files shared from the host computer, which avoids Windows and permission problems. Line endings are fixed in Git.
+- [x] **ROB-6** No internet needed once built: fonts and everything else are included.
+- [x] **ROB-7** The website works from any address, not only `localhost`, including from inside another container.
+- [x] **ROB-8** Accept harmless variations: `charset` on the content type, blank space or a byte-order mark before the XML, and the way `curl -d` strips line breaks.
 - [ ] **ROB-9** The README covers likely problems, such as a port in use, and how to reset.
 
 ## 3. Decisions

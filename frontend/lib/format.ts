@@ -31,6 +31,9 @@ export function fileSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** Below this many results, statistics could give away how one student did. */
+export const SMALL_GROUP = 5;
+
 export const testPath = (testId: string) => `/tests/${encodeURIComponent(testId)}`;
 
 /** Number order for numbers, so test 9 comes before test 10. */
