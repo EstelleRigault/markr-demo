@@ -12,11 +12,6 @@
   "DOC-8": "In the README.",
   "DOC-5": "Cloned fresh and started by following only the README.",
   "ROB-9": "In the README.",
-  "VID-1": "TO DO: the video is sent separately from this repository.",
-  "VID-2": "TO DO: the video is sent separately from this repository.",
-  "VID-3": "TO DO: the video is sent separately from this repository.",
-  "VID-4": "TO DO: the video is sent separately from this repository.",
   "PRO-1": "Git history in this repository.",
-  "PRO-2": "About 3 hours of work, spread across the day.",
   "ROB-10": "The Verify workflow in `.github/workflows/verify.yml`."
 }

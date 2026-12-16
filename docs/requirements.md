@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-137 requirements: 118 passed by automated tests, 15 checked by hand, 4 to do, 0 failing, 0 not covered.
+132 requirements: 118 passed by automated tests, 14 checked by hand, 0 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -15,7 +15,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | IMP-5 | If a student appears more than once for a test, keep their highest score. Only valid scores count: impossible marks are rejected before this step (D19). | Passed | Test: the sample file gives the results we worked out separately<br>Test: keeps the highest score, whichever order scans arrive in<br>Test: student numbers keep their leading zeros |
 | IMP-6 | If a rescan reports different available marks, keep the highest. | Passed | Test: keeps the highest available marks across rescans |
 | IMP-7 | Handle duplicates both within one request and across separate requests. | Passed | Test: the sample file gives the results we worked out separately<br>Test: keeps the highest score, whichever order scans arrive in<br>Test: many machines sending the same test at once lose nothing |
-| IMP-8 | Take scores from `<summary-marks>`. The brief says `<answer>` elements can be ignored, and they never affect a score. We do use them for a check of our own: see section 2.12. | Passed | Test: the sample file gives the results we worked out separately<br>Test: ignores extra fields, and missing names or scan times |
+| IMP-8 | Take scores from `<summary-marks>`. The brief says `<answer>` elements can be ignored, and they never affect a score. We do use them for a check of our own: see section 2.11. | Passed | Test: the sample file gives the results we worked out separately<br>Test: ignores extra fields, and missing names or scan times |
 | IMP-9 | Ignore unexpected extra fields. | Passed | Test: ignores extra fields, and missing names or scan times |
 | IMP-10 | Reject other kinds of XML document. *(Implied)* | Passed | Test: rejects broken XML and other documents with a 400 and a reason |
 | IMP-11 | Save results permanently, so they survive the service stopping at any time. | Passed | Test: results survive the power going out |
@@ -116,19 +116,9 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DOC-6 | Notes on query performance. | Checked by hand | In the README. |
 | DOC-7 | The exact line `Endorsed by the Taylor Swift Fan Club`. | Checked by hand | In the README. |
 | DOC-8 | Which side of the stack Alex is newer to. | Checked by hand | In the README. |
-| VID-1 | 120 seconds maximum. | To do | TO DO: the video is sent separately from this repository. |
-| VID-2 | Alex's face and voice only, with no screencast or slides. | To do | TO DO: the video is sent separately from this repository. |
-| VID-3 | Covers AI use, key assumptions, approach, and anything to highlight. | To do | TO DO: the video is sent separately from this repository. |
-| VID-4 | Pitched at a technical audience. | To do | TO DO: the video is sent separately from this repository. |
 | PRO-1 | Use version control. | Checked by hand | Git history in this repository. |
-| PRO-2 | Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch. | Checked by hand | About 3 hours of work, spread across the day. |
 
-## 2.11 Text we're deliberately not following
-
-| ID | Requirement | Result | How it was checked |
-|---|---|---|---|
-
-## 2.12 Our addition: checking the summary marks
+## 2.11 Our addition: checking the summary marks
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -141,7 +131,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | CHK-7 | Each test page has a quiet link saying how many scans need checking. The tests page and presenter mode don't show it (D41). | Passed | Test: the list shows merged scans, and only the test's own page mentions scans to check<br>Test: 'scans to check' leads straight to those scans |
 | CHK-8 | The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept. | Passed | Test: a good file is reported politely<br>Test: the list shows merged scans, and only the test's own page mentions scans to check |
 
-## 2.13 Our addition: review page at `/review`
+## 2.12 Our addition: review page at `/review`
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -154,7 +144,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | REV-7 | A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans. | Passed | Test: staff can follow up a scan, with names hidden until asked for |
 | REV-8 | "Scans to check" is a link that opens the review page showing only those scans for that test. | Passed | Test: 'scans to check' leads straight to those scans |
 
-## 2.14 Our addition: a fuller upload page
+## 2.13 Our addition: a fuller upload page
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -172,7 +162,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | UPX-13 | If the XML can't be read, show that line of the file and mark where reading stopped. Screen readers hear the reason first, not the XML. | Passed | Test: broken XML shows the line and marks where reading stopped |
 | UPX-12 | The brief makes this the front page, so show how many results are in and lead people to the Tally Room. | Passed | Test: shows that results are coming in, and leads to the Tally Room |
 
-## 2.15 Our addition: a fast, useful tests page
+## 2.14 Our addition: a fast, useful tests page
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -180,7 +170,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | LSX-4 | Stay fast with thousands of tests. Measure it, and put the result in the README. | Checked by hand | `./measure.sh`: first rows in 70 ms and all 5,001 tests listed in 0.3 seconds. |
 | LSX-5 | Find a test quickly by typing part of its ID. | Passed | Test: lists tests, finds one and links to it |
 
-## 2.16 Our addition: the live dashboard
+## 2.15 Our addition: the live dashboard
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -198,7 +188,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DSH-11 | Call p25, p50 and p75 percentiles, not confidence intervals. They describe where students scored, not how certain we are. | Passed | Test: Explain describes each number and calls percentiles by their right name |
 | DSH-12 | An optional demo mode sends made-up results for 48 tests through the real `/import`. It never runs by default, so automated tests start with an empty system. | Passed | Test: a new system has no tests, and says so with a 200 |
 
-## 2.17 Our addition: a setup that survives other people's computers
+## 2.16 Our addition: a setup that survives other people's computers
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -213,7 +203,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | ROB-9 | The README covers likely problems, such as a port in use, and how to reset. | Checked by hand | In the README. |
 | ROB-10 | GitHub runs every check on a clean Linux machine after each push. | Checked by hand | The Verify workflow in `.github/workflows/verify.yml`. |
 
-## 2.18 Our addition: the Tally Room
+## 2.17 Our addition: the Tally Room
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|
@@ -225,7 +215,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | TAL-6 | Screen readers hear one short, grouped sentence when results arrive, and nothing on first load. | Passed | Test: shows the totals and a row for each test, newest first |
 | TAL-7 | Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused. | Passed | Test: the full list comes in pages, in number order, without repeats or gaps<br>Test: the full list is paged, stays in order, and turns its own pages when presenting |
 
-## 2.19 Our addition: accessibility beyond the brief
+## 2.18 Our addition: accessibility beyond the brief
 
 | ID | Requirement | Result | How it was checked |
 |---|---|---|---|

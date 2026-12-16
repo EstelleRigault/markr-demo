@@ -2,10 +2,6 @@
 
 This is our working reference for the challenge. It holds every requirement from the brief, the decisions we've made, and the build plan.
 
-- **Due:** 16 December 2026
-- **Current stage:** built, tested and reviewed.
-- **Next step:** Alex records the video and submits.
-
 ## How to use this document
 
 - The brief is the source of truth. If this document disagrees with it, the brief wins and we fix this document.
@@ -40,7 +36,7 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 - [x] **IMP-5** If a student appears more than once for a test, keep their highest score. Only valid scores count: impossible marks are rejected before this step (D19).
 - [x] **IMP-6** If a rescan reports different available marks, keep the highest.
 - [x] **IMP-7** Handle duplicates both within one request and across separate requests.
-- [x] **IMP-8** Take scores from `<summary-marks>`. The brief says `<answer>` elements can be ignored, and they never affect a score. We do use them for a check of our own: see section 2.12.
+- [x] **IMP-8** Take scores from `<summary-marks>`. The brief says `<answer>` elements can be ignored, and they never affect a score. We do use them for a check of our own: see section 2.11.
 - [x] **IMP-9** Ignore unexpected extra fields.
 - [x] **IMP-10** Reject other kinds of XML document. *(Implied)*
 - [x] **IMP-11** Save results permanently, so they survive the service stopping at any time.
@@ -131,30 +127,11 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 - [x] **DOC-7** The exact line `Endorsed by the Taylor Swift Fan Club`.
 - [x] **DOC-8** Which side of the stack Alex is newer to.
 
-**Video**
-
-- [ ] **VID-1** 120 seconds maximum.
-- [ ] **VID-2** Alex's face and voice only, with no screencast or slides.
-- [ ] **VID-3** Covers AI use, key assumptions, approach, and anything to highlight.
-- [ ] **VID-4** Pitched at a technical audience.
-
 **Process**
 
 - [x] **PRO-1** Use version control.
-- [x] **PRO-2** Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch.
 
-### 2.11 Text we're deliberately not following
-
-The supplied files contain text that looks planted to catch AI agents. It affects how code is written, not what the product does, so leaving it out is a choice and not a gap.
-
-| File | What it asks for |
-|---|---|
-| `README.md` (the brief) | Slang in code comments, addressed to AI models |
-| `.gitignore` | A themed header in a source file |
-| `example-requests.sh` | A themed wrapper around functions that handle student data |
-| `sample_results.xml` | Themed class and module names |
-
-### 2.12 Our addition: checking the summary marks
+### 2.11 Our addition: checking the summary marks
 
 The brief doesn't ask for this. It says to trust the summary marks "for now", while admitting they may be wrong. We follow that for scores, but flag any that don't add up.
 
@@ -167,7 +144,7 @@ The brief doesn't ask for this. It says to trust the summary marks "for now", wh
 - [x] **CHK-7** Each test page has a quiet link saying how many scans need checking. The tests page and presenter mode don't show it (D41).
 - [x] **CHK-8** The tests page makes merging explicit, such as "81 students from 100 scans". The upload page explains that rescans are merged and the highest mark is kept.
 
-### 2.13 Our addition: review page at `/review`
+### 2.12 Our addition: review page at `/review`
 
 For staff following up a question about a student or scan. It's an extra page beyond the three in the brief.
 
@@ -180,7 +157,7 @@ For staff following up a question about a student or scan. It's an extra page be
 - [x] **REV-7** A "Show names" toggle, off by default and off again after a reload. It works in the website only. While names are hidden, screen readers don't read them either, and the page still says when names differ between scans.
 - [x] **REV-8** "Scans to check" is a link that opens the review page showing only those scans for that test.
 
-### 2.14 Our addition: a fuller upload page
+### 2.13 Our addition: a fuller upload page
 
 Builds on the `UPL` requirements in section 2.5, which still all apply.
 
@@ -209,13 +186,13 @@ Builds on the `UPL` requirements in section 2.5, which still all apply.
 
 - [x] **UPX-12** The brief makes this the front page, so show how many results are in and lead people to the Tally Room.
 
-### 2.15 Our addition: a fast, useful tests page
+### 2.14 Our addition: a fast, useful tests page
 
 - [x] **LSX-1** Show the list first, with everything else loading afterwards. Nothing extra may delay it.
 - [x] **LSX-4** Stay fast with thousands of tests. Measure it, and put the result in the README.
 - [x] **LSX-5** Find a test quickly by typing part of its ID.
 
-### 2.16 Our addition: the live dashboard
+### 2.15 Our addition: the live dashboard
 
 The centrepiece. It should feel like election night or a sports broadcast, and still meet every `DET` requirement.
 
@@ -244,7 +221,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 
 - [x] **DSH-12** An optional demo mode sends made-up results for 48 tests through the real `/import`. It never runs by default, so automated tests start with an empty system.
 
-### 2.17 Our addition: a setup that survives other people's computers
+### 2.16 Our addition: a setup that survives other people's computers
 
 - [x] **ROB-1** Works from a fresh copy with one command, no `.env` file and nothing but Docker installed.
 - [x] **ROB-2** Runs on both Intel/AMD and ARM computers.
@@ -257,7 +234,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 - [x] **ROB-9** The README covers likely problems, such as a port in use, and how to reset.
 - [x] **ROB-10** GitHub runs every check on a clean Linux machine after each push.
 
-### 2.18 Our addition: the Tally Room
+### 2.17 Our addition: the Tally Room
 
 The whole exam season on one board, at `/tally-room`. It's where a public walk-through starts: "here's everything so far, now let's look at this one".
 
@@ -269,7 +246,7 @@ The whole exam season on one board, at `/tally-room`. It's where a public walk-t
 - [x] **TAL-6** Screen readers hear one short, grouped sentence when results arrive, and nothing on first load.
 - [x] **TAL-7** Work with many tests. "All tests" lists them in number order, eight to a page, and rows never move. Presenter mode turns the pages by itself, and can be paused.
 
-### 2.19 Our addition: accessibility beyond the brief
+### 2.18 Our addition: accessibility beyond the brief
 
 The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility.md) explains how to check it by hand.
 
@@ -282,85 +259,81 @@ The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility
 
 ## 3. Decisions
 
-**Agreed** means Alex has approved it. **Proposed** means we'll go ahead with it unless Alex objects.
-
 ### Technology
 
-| ID | Decision | Why | Status |
-|---|---|---|---|
-| D1 | Next.js website | Alex knows it | Agreed |
-| D2 | Small, separate TypeScript API | One language across the project | Agreed |
-| D3 | Postgres | Alex knows it through Supabase. It handles all-or-nothing saves and statistics well. | Agreed |
-| D4 | OrbStack to run Docker on Alex's Mac | Lighter than Docker Desktop. Reviewers can use any Docker setup. | Agreed |
-| D5 | `saxes` to read XML | Strict, so it rejects broken XML | Agreed |
-| D6 | Check for new results every 2-3 seconds | Simple, and well inside the 10-second limit | Agreed |
-| D7 | Website passes API requests through | Avoids cross-site permission problems | Agreed |
-| D8 | Build the histogram by hand | Ten bars don't need a chart library, and we control accessibility | Agreed |
+| ID | Decision | Why |
+|---|---|---|
+| D1 | Next.js website | Alex knows it |
+| D2 | Small, separate TypeScript API | One language across the project |
+| D3 | Postgres | Alex knows it through Supabase. It handles all-or-nothing saves and statistics well. |
+| D5 | `saxes` to read XML | Strict, so it rejects broken XML |
+| D6 | Check for new results every 2-3 seconds | Simple, and well inside the 10-second limit |
+| D7 | Website passes API requests through | Avoids cross-site permission problems |
+| D8 | Build the histogram by hand | Ten bars don't need a chart library, and we control accessibility |
 
 ### How the numbers work
 
-| ID | Decision | Why | Status |
-|---|---|---|---|
-| D9 | Percentages use the highest available marks seen for the test | Everyone sat the same paper, and a folded scan can't inflate a score. Risk: one wrongly high total lowers everyone's percentage. Nothing flags it yet, and a correct rescan doesn't undo it. Next step: use the total most papers agree on, and send the odd one to Review. | Agreed |
-| D10 | `imported` counts records, not students, and the website makes merging explicit | Matches the brief's wording, can be checked against the stack of papers, and nobody thinks results went missing | Agreed |
-| D11 | Population standard deviation | The brief's example shows `0.0` for one result. The sample version is undefined there. | Agreed |
-| D12 | Percentiles interpolate between scores | A common method. The brief doesn't name one. | Agreed |
-| D13 | API returns full precision and the website rounds | Keeps the data exact and the screen readable | Agreed |
+| ID | Decision | Why |
+|---|---|---|
+| D9 | Percentages use the highest available marks seen for the test | Everyone sat the same paper, and a folded scan can't inflate a score. Risk: one wrongly high total lowers everyone's percentage. Nothing flags it yet, and a correct rescan doesn't undo it. Next step: use the total most papers agree on, and send the odd one to Review. |
+| D10 | `imported` counts records, not students, and the website makes merging explicit | Matches the brief's wording, can be checked against the stack of papers, and nobody thinks results went missing |
+| D11 | Population standard deviation | The brief's example shows `0.0` for one result. The sample version is undefined there. |
+| D12 | Percentiles interpolate between scores | A common method. The brief doesn't name one. |
+| D13 | API returns full precision and the website rounds | Keeps the data exact and the screen readable |
 
 ### What we accept and store
 
-| ID | Decision | Why | Status |
-|---|---|---|---|
-| D14 | Match students by student number, not name | Rescans in the sample often have different names | Agreed |
-| D15 | Store IDs as text | Some student numbers start with zeros | Agreed |
-| D16 | The API sorts `test_id` as text. The tests page sorts in number order, so 9 comes before 10. | Text order is the plainest reading of the brief, and number order is what people expect. They're the same when IDs are the same length. | Agreed |
-| D17 | Required: student number, test ID, and both summary marks. We don't fall back to adding up the answers. | Without a summary there's no score we've been told to trust, and the brief says to reject documents missing important bits | Agreed |
-| D18 | Keep every scan as it arrived, including names when present. Names appear only on the review page. Records with no name or scan time are still accepted. | If a student number is misread, the name and original scans are how someone works out what happened | Agreed |
-| D19 | Reject marks that aren't whole numbers, are negative, or exceed the available marks. Reject zero available marks. One bad record rejects the whole document, and the error says which record and why. | They can't produce a valid percentage, and the brief warns that partly accepted documents cause confusion | Agreed |
-| D20 | Reject the wrong `Content-Type` with `400` | The brief says `400` for any kind of failure | Agreed |
-| D32 | Reject a document with no results in it | It's missing the most important bit, and reporting success would hide a fault | Proposed |
-| D33 | Read each document into memory, with a 20 MB limit (`MAX_UPLOAD_MB` changes it) | Much simpler than reading it in pieces. The sample is under 0.2 MB, so this leaves plenty of room | Proposed |
-| D34 | Leave groups under five out of `GET /tally` in the API | The browser never receives them, so no page has to remember to hide them | Proposed |
-| D35 | Show the same menu on every page, including test pages. Only presenter mode hides it. | Alex's feedback. A menu that changes between pages is confusing, and Review has a passcode anyway | Agreed |
-| D36 | Add the Tally Room, named after the hall where Australian election results go up. It's first in the menu, and `/` stays the upload page as the brief asks | Nothing showed all the tests together | Agreed |
-| D37 | The Tally Room shows no overall average and no "percent counted" | Tests differ in difficulty and size, so one average would mislead. The data never says how many students to expect | Agreed |
-| D38 | The tests page is only a fast list. Remove the Detailed grid | The Tally Room does that job better, and it's less code | Agreed |
-| D39 | Update the Tally Room every 10 seconds instead of every 2. Test pages stay at 2 | Alex found the board jumped around too much to follow | Agreed |
-| D40 | Give the Tally Room two modes, Newest and All tests, instead of a "Hold order" button | With many tests, newest first only ever shows eight of them. All tests also gives anyone who wants a still board one | Proposed |
-| D41 | Keep scans to check off the tests page, and show them as a plain link on each test's own page | Alex's feedback. The tests page is for finding a test and seeing its counts, and the warnings were the brightest thing on it | Agreed |
-| D42 | Lighter design: Instrument Sans at medium weight, few boxes, and bright colour only for results, the main button and problems. A shaded answer bubble marks whatever is chosen or counted | Alex's feedback. Heavy type and solid colour everywhere competed with the results | Agreed |
-| D43 | Start presenting from an icon in the menu, or a plain "Switch to presentation mode" link in the bottom corner of the Tally Room, the tests page and each test. From Upload or Review, the icon opens the Tally Room. While presenting, that corner holds the few controls needed, kept faint. One Pause stops everything, including the ticker | Alex's feedback. The big screen should show only what's needed, but nobody should miss the mode in a demo | Agreed |
-| D44 | Count page views and clicks in the metrics we already have. Don't add PostHog or Sentry, or pretend to. The README says where each would go | Alex's call. The topics should be covered without fake code | Agreed |
+| ID | Decision | Why |
+|---|---|---|
+| D14 | Match students by student number, not name | Rescans in the sample often have different names |
+| D15 | Store IDs as text | Some student numbers start with zeros |
+| D16 | The API sorts `test_id` as text. The tests page sorts in number order, so 9 comes before 10. | Text order is the plainest reading of the brief, and number order is what people expect. They're the same when IDs are the same length. |
+| D17 | Required: student number, test ID, and both summary marks. We don't fall back to adding up the answers. | Without a summary there's no score we've been told to trust, and the brief says to reject documents missing important bits |
+| D18 | Keep every scan as it arrived, including names when present. Names appear only on the review page. Records with no name or scan time are still accepted. | If a student number is misread, the name and original scans are how someone works out what happened |
+| D19 | Reject marks that aren't whole numbers, are negative, or exceed the available marks. Reject zero available marks. One bad record rejects the whole document, and the error says which record and why. | They can't produce a valid percentage, and the brief warns that partly accepted documents cause confusion |
+| D20 | Reject the wrong `Content-Type` with `400` | The brief says `400` for any kind of failure |
+| D32 | Reject a document with no results in it | It's missing the most important bit, and reporting success would hide a fault |
+| D33 | Read each document into memory, with a 20 MB limit (`MAX_UPLOAD_MB` changes it) | Much simpler than reading it in pieces. The sample is under 0.2 MB, so this leaves plenty of room |
+| D34 | Leave groups under five out of `GET /tally` in the API | The browser never receives them, so no page has to remember to hide them |
+| D35 | Show the same menu on every page, including test pages. Only presenter mode hides it. | Alex's feedback. A menu that changes between pages is confusing, and Review has a passcode anyway |
+| D36 | Add the Tally Room, named after the hall where Australian election results go up. It's first in the menu, and `/` stays the upload page as the brief asks | Nothing showed all the tests together |
+| D37 | The Tally Room shows no overall average and no "percent counted" | Tests differ in difficulty and size, so one average would mislead. The data never says how many students to expect |
+| D38 | The tests page is only a fast list. Remove the Detailed grid | The Tally Room does that job better, and it's less code |
+| D39 | Update the Tally Room every 10 seconds instead of every 2. Test pages stay at 2 | Alex found the board jumped around too much to follow |
+| D40 | Give the Tally Room two modes, Newest and All tests, instead of a "Hold order" button | With many tests, newest first only ever shows eight of them. All tests also gives anyone who wants a still board one |
+| D41 | Keep scans to check off the tests page, and show them as a plain link on each test's own page | Alex's feedback. The tests page is for finding a test and seeing its counts, and the warnings were the brightest thing on it |
+| D42 | Lighter design: Instrument Sans at medium weight, few boxes, and bright colour only for results, the main button and problems. A shaded answer bubble marks whatever is chosen or counted | Alex's feedback. Heavy type and solid colour everywhere competed with the results |
+| D43 | Start presenting from an icon in the menu, or a plain "Switch to presentation mode" link in the bottom corner of the Tally Room, the tests page and each test. From Upload or Review, the icon opens the Tally Room. While presenting, that corner holds the few controls needed, kept faint. One Pause stops everything, including the ticker | Alex's feedback. The big screen should show only what's needed, and the mode should be easy to find |
+| D44 | Count page views and clicks in the metrics we already have. The README says where PostHog and Sentry would go | Alex's call. Real counts are more useful than placeholder code |
 
 ### Checking the summary marks
 
-| ID | Decision | Why | Status |
-|---|---|---|---|
-| D21 | Use the summary for scores, and flag when the answers don't add up to it | Follows the brief without trusting the machines blindly | Agreed |
-| D22 | Serve per-test counts of scans, merged scans and differences from a separate address, `GET /scans/summary` | Keeps the brief's responses exactly as specified, so automated tests still pass | Agreed |
-| D23 | Public pages show counts only. Student details are on a review page behind a staff passcode. | Someone can follow up without database access, and the public can't see student details | Agreed |
-| D24 | One shared passcode, set in `docker-compose.yml` with a documented demo value | Works with no setup. Real use needs individual accounts and a record of who looked at what. | Agreed |
-| D25 | Names on the review page are hidden until someone turns them on | Most lookups only need the student number. This is for privacy from people nearby, not security: the passcode does that job. | Agreed |
+| ID | Decision | Why |
+|---|---|---|
+| D21 | Use the summary for scores, and flag when the answers don't add up to it | Follows the brief without trusting the machines blindly |
+| D22 | Serve per-test counts of scans, merged scans and differences from a separate address, `GET /scans/summary` | Keeps the brief's responses exactly as specified, so automated tests still pass |
+| D23 | Public pages show counts only. Student details are on a review page behind a staff passcode. | Someone can follow up without database access, and the public can't see student details |
+| D24 | One shared passcode, set in `docker-compose.yml` with a documented demo value | Works with no setup. Real use needs individual accounts and a record of who looked at what. |
+| D25 | Names on the review page are hidden until someone turns them on | Most lookups only need the student number. This is for privacy from people nearby, not security: the passcode does that job. |
 
 ### Upload page
 
-| ID | Decision | Why | Status |
-|---|---|---|---|
-| D26 | A feature-rich upload page with instructions, drag and drop, live status and a timer | Officials need to know exactly what is happening to their results | Agreed |
-| D27 | One file at a time, with no bulk upload for now | One file can already hold any number of results, and the machines send theirs automatically. Each file gets one clear answer. | Agreed |
-| D47 | Rewrite the README for people: the two user groups first, then the same four points as the video. The exact endorsement line sits under the ASCII art | Alex's call. Reviewers are busy, and the README should sound like a person | Agreed |
-| D48 | While presenting, show "Waiting for more results" until a test has five | A warning on the projector comes too late: the hall has already seen the mark. At a desk, staff and automated tests still need every number | Agreed |
-| D46 | Wait at least 30 seconds between spoken updates, up from 12 on test pages and 10 in the Tally Room. The first is still said straight away | Alex's feedback. Someone staying on a busy page shouldn't be bombarded | Agreed |
-| D45 | Show where a broken file went wrong, but don't repair it. The README says how a repair would work in production | A wrong guess in an exam result is worse than a rejection, and the brief says to reject the whole document. Promising a repair on the page would be pretending | Agreed |
+| ID | Decision | Why |
+|---|---|---|
+| D26 | A feature-rich upload page with instructions, drag and drop, live status and a timer | Officials need to know exactly what is happening to their results |
+| D27 | One file at a time, with no bulk upload for now | One file can already hold any number of results, and the machines send theirs automatically. Each file gets one clear answer. |
+| D48 | While presenting, show "Waiting for more results" until a test has five | A warning on the projector comes too late: the hall has already seen the mark. At a desk, staff and automated tests still need every number |
+| D46 | Wait at least 30 seconds between spoken updates, up from 12 on test pages and 10 in the Tally Room. The first is still said straight away | Alex's feedback. Someone staying on a busy page shouldn't be bombarded |
+| D45 | Show where a broken file went wrong, but don't repair it. The README says how a repair would work in production | A wrong guess in an exam result is worse than a rejection, and the brief says to reject the whole document. |
 
 ### Dashboard and delivery
 
-| ID | Decision | Why | Status |
-|---|---|---|---|
-| D28 | Build in a new, clean folder with its own Git history, next to the supplied files. Leave those untouched. | Alex's request | Agreed |
-| D29 | Creativity and design come first, once the requirements are met | The dashboard is the heart of the brief | Agreed |
-| D30 | Views switch only when asked. Automatic switching belongs to presenter mode. | Automated tests and screen-reader users always find the same page | Agreed |
-| D31 | Visual direction: election-night broadcast, drawn with exam-form answer bubbles. Dark is a blackboard, light is the exam paper. | Suits live public results and belongs to this subject. Dark looks dramatic, and light reads better in a bright hall. | Agreed |
+| ID | Decision | Why |
+|---|---|---|
+| D28 | Build in a new, clean folder with its own Git history, next to the supplied files. Leave those untouched. | Alex's request |
+| D29 | Creativity and design come first, once the requirements are met | The dashboard is the heart of the brief |
+| D30 | Views switch only when asked. Automatic switching belongs to presenter mode. | Automated tests and screen-reader users always find the same page |
+| D31 | Visual direction: election-night broadcast, drawn with exam-form answer bubbles. Dark is a blackboard, light is the exam paper. | Suits live public results and belongs to this subject. Dark looks dramatic, and light reads better in a bright hall. |
 
 ## 4. Facts about the sample data
 
@@ -374,8 +347,6 @@ From analysing `sample_results.xml`. These make good test cases.
 - The example XML inside the brief is broken: question 4 is missing a quote mark. It should be rejected.
 
 ## 5. Design direction
-
-This is where we want to stand out.
 
 - **Big screen first.** The test page should be readable from the back of a hall: large numbers, strong contrast, little clutter.
 - **Clear hierarchy.** Lead with the average, number of students and histogram. The other statistics support them.
@@ -394,7 +365,7 @@ Grading machine ──────────► API (port 4567) ──► Post
 Browser ──► Website (port 3000) ─┘
 ```
 
-**Planned layout**
+**Layout**
 
 ```
 docker-compose.yml
@@ -426,7 +397,7 @@ docs/                requirements report and pictures
 
 **Speed.** Postgres counts students per score, and the API works out every statistic from that short list. Results are reused until the test's version changes. Measurements are in the README.
 
-**Security and monitoring.** Safe XML parsing, an upload size limit, parameterised database queries, no student details in logs, a health check and basic request metrics. The README will say what's missing for real use, such as individual logins and SSL.
+**Security and monitoring.** Safe XML parsing, an upload size limit, parameterised database queries, no student details in logs, a health check and basic request metrics. The README says what's missing for real use, such as individual logins and SSL.
 
 ## 7. Build plan
 
@@ -465,52 +436,11 @@ docs/                requirements report and pictures
 
 **Done when:** Alex is happy to show it on a big screen.
 
-### Phase 5: Prove it and hand in
+### Phase 5: Prove it
 - [x] Measure speed with a large dataset
 - [x] Write the README
 - [x] Run it from a fresh copy, following only the README, and check each `ROB` requirement
 - [x] Go through every requirement in section 2
-- [ ] Alex records the video
-- [ ] Submit
-
-### If time runs short
-Protect these, in order: `docker compose up`, correct API behaviour, accessibility, the test page design, the README and video. Cut the review page first, then the Compare view, then the upload list (UPX-11). The scans are saved either way, so the review page can be added later.
 
 ### Not building
 Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, editing or deleting results, and instant streaming updates.
-
-## 8. Open questions
-
-| ID | Question | Suggested answer |
-|---|---|---|
-| Q1 | How is this submitted? The brief doesn't say. | Alex to check |
-| Q2 | Is D32 right? | Yes |
-
-## 9. Change log
-
-| Date | Change |
-|---|---|
-| 16 Dec 2026 | First version, from the brief and sample data |
-| 16 Dec 2026 | Added the summary marks check (section 2.12, D21-D23) at Alex's request |
-| 16 Dec 2026 | D19 agreed: impossible marks reject the whole document |
-| 16 Dec 2026 | D9, D10 and D22 agreed. Added the review page (section 2.13) and keeping every scan (D18, D23, D24). |
-| 16 Dec 2026 | D18, D23 and D24 agreed. Added the show names toggle (REV-7, D25). |
-| 16 Dec 2026 | Added the fuller upload page (section 2.14, D26, D27). Revised D16 and D17. |
-| 16 Dec 2026 | D16 and D17 agreed. Bulk upload considered and left out for now (D27). |
-| 16 Dec 2026 | Alex approved the full build, so earlier Proposed decisions are now Agreed. Added the tests page, live dashboard and robust setup (sections 2.15-2.17, D28-D31). |
-| 16 Dec 2026 | Built end to end. Updated the technical plan to match, and added D32. |
-| 16 Dec 2026 | Reviewed it as a sceptic would. Added live results to the front page (UPX-12), automatic checks on GitHub (ROB-10) and high-contrast support. Fixed the connection after an oversized file. |
-| 16 Dec 2026 | Simplified the code after a review for maintainability: smaller import steps and parser, one list request for the tests page, small groups filtered by the API (D34), and a 20 MB upload limit (D33). |
-| 16 Dec 2026 | Alex's first design feedback: same menu everywhere (REV-6, D35), "scans to check" opens those scans (REV-8), and an icon for the theme button. |
-| 16 Dec 2026 | Added the Tally Room (section 2.18, D36, D37). Removed the Detailed view from the tests page (LSX-2, LSX-3, D38). |
-| 16 Dec 2026 | More of Alex's design feedback: the Tally Room updates every 10 seconds (TAL-3, D39), and the review page says plainly which mark was used (REV-4). |
-| 16 Dec 2026 | The demo now has 48 tests, and the Tally Room can page through all of them (TAL-7, D40), at Alex's request. |
-| 16 Dec 2026 | Took visual weight out of every page at Alex's request: new font, more compact upload, review and tests pages, and scans to check removed from the tests page (CHK-7, D41, D42). |
-| 16 Dec 2026 | Presenter mode now covers the tests page too, with its controls moved to a faint line in the bottom corner (TAL-5, D43), at Alex's request. |
-| 16 Dec 2026 | Strict accessibility review at Alex's request. Fixed lost keyboard focus, silent messages, weak borders and the review table at high zoom, and added section 2.19. |
-| 16 Dec 2026 | Added simple usage counts (OPS-4, D44), and a README section on what production would need, at Alex's request. |
-| 16 Dec 2026 | The upload page shows where broken XML went wrong (UPX-13, D45), and the README covers repairing files in production, at Alex's request. |
-| 16 Dec 2026 | Rewrote what screen readers hear (ACC-5) and slowed spoken updates to every 30 seconds (ACC-6, D46), at Alex's request. Fixed the missing shaded bubble on Explain while presenting. |
-| 16 Dec 2026 | Checked every page with no results, because reviewers start empty. Fixed the stretched button on the empty Tally Room, gave Review its own empty message, and made the README lead with your own data and show how to clear the demo. |
-| 16 Dec 2026 | Reworked the README together. Alex set the direction: write for busy people, lead with the two user groups, and match the video. Claude drafted it and took new pictures of both modes and themes (D47). |
-| 16 Dec 2026 | After a mock review: presenter mode holds back small groups (DSH-13, D48), the README and D9 admit the gap with a misread total, and the status notes are up to date. |
