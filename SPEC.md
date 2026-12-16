@@ -3,8 +3,8 @@
 This is our working reference for the challenge. It holds every requirement from the brief, the decisions we've made, and the build plan.
 
 - **Due:** 16 December 2026
-- **Current stage:** built and tested. Alex is reviewing.
-- **Next step:** Alex reviews the app and README, then records the video.
+- **Current stage:** built, tested and reviewed.
+- **Next step:** Alex records the video and submits.
 
 ## How to use this document
 
@@ -141,7 +141,7 @@ Old grading machines send exam results as XML. Markr stores them and shows live 
 **Process**
 
 - [x] **PRO-1** Use version control.
-- [ ] **PRO-2** Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch.
+- [x] **PRO-2** Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch.
 
 ### 2.11 Text we're deliberately not following
 
@@ -232,6 +232,7 @@ The centrepiece. It should feel like election night or a sports broadcast, and s
 - [x] **DSH-6** The feed describes groups, such as "12 new results", and never an individual student or mark.
 - [x] **DSH-7** Anything that moves by itself can be paused, and is still with reduced motion.
 - [x] **DSH-8** Screen readers get one short announcement per change, not the ticker, the feed or rolling numbers.
+- [x] **DSH-13** Presenter mode holds back a test's numbers until it has five results, for eyes and ears. The normal page still shows them with a warning, as the brief needs (D48).
 
 **Explaining the numbers**
 
@@ -300,7 +301,7 @@ The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility
 
 | ID | Decision | Why | Status |
 |---|---|---|---|
-| D9 | Percentages use the highest available marks seen for the test | Everyone sat the same paper, and a folded scan can't inflate a score. Risk: one wrongly high total lowers everyone's percentage. | Agreed |
+| D9 | Percentages use the highest available marks seen for the test | Everyone sat the same paper, and a folded scan can't inflate a score. Risk: one wrongly high total lowers everyone's percentage. Nothing flags it yet, and a correct rescan doesn't undo it. Next step: use the total most papers agree on, and send the odd one to Review. | Agreed |
 | D10 | `imported` counts records, not students, and the website makes merging explicit | Matches the brief's wording, can be checked against the stack of papers, and nobody thinks results went missing | Agreed |
 | D11 | Population standard deviation | The brief's example shows `0.0` for one result. The sample version is undefined there. | Agreed |
 | D12 | Percentiles interpolate between scores | A common method. The brief doesn't name one. | Agreed |
@@ -348,6 +349,7 @@ The target is WCAG 2.2 AA everywhere. [docs/accessibility.md](docs/accessibility
 | D26 | A feature-rich upload page with instructions, drag and drop, live status and a timer | Officials need to know exactly what is happening to their results | Agreed |
 | D27 | One file at a time, with no bulk upload for now | One file can already hold any number of results, and the machines send theirs automatically. Each file gets one clear answer. | Agreed |
 | D47 | Rewrite the README for people: the two user groups first, then the same four points as the video. The exact endorsement line sits under the ASCII art | Alex's call. Reviewers are busy, and the README should sound like a person | Agreed |
+| D48 | While presenting, show "Waiting for more results" until a test has five | A warning on the projector comes too late: the hall has already seen the mark. At a desk, staff and automated tests still need every number | Agreed |
 | D46 | Wait at least 30 seconds between spoken updates, up from 12 on test pages and 10 in the Tally Room. The first is still said straight away | Alex's feedback. Someone staying on a busy page shouldn't be bombarded | Agreed |
 | D45 | Show where a broken file went wrong, but don't repair it. The README says how a repair would work in production | A wrong guess in an exam result is worse than a rejection, and the brief says to reject the whole document. Promising a repair on the page would be pretending | Agreed |
 
@@ -459,7 +461,7 @@ docs/                requirements report and pictures
 - [x] Design the upload page, then the tests page
 - [x] Check empty, error, not-found, small-group and disconnected states
 - [x] Check contrast, reduced motion and screen-reader labels automatically
-- [ ] Alex tries it with VoiceOver and the keyboard
+- [x] Alex tries it with VoiceOver. The automated checks cover the keyboard
 
 **Done when:** Alex is happy to show it on a big screen.
 
@@ -511,3 +513,4 @@ Individual user accounts, SSL, bulk upload, charts from the `<answer>` data, edi
 | 16 Dec 2026 | Rewrote what screen readers hear (ACC-5) and slowed spoken updates to every 30 seconds (ACC-6, D46), at Alex's request. Fixed the missing shaded bubble on Explain while presenting. |
 | 16 Dec 2026 | Checked every page with no results, because reviewers start empty. Fixed the stretched button on the empty Tally Room, gave Review its own empty message, and made the README lead with your own data and show how to clear the demo. |
 | 16 Dec 2026 | Rewrote the README at Alex's request: much shorter, the two user groups made explicit, and new pictures of both modes and themes (D47). |
+| 16 Dec 2026 | After a mock review: presenter mode holds back small groups (DSH-13, D48), the README and D9 admit the gap with a misread total, and the status notes are up to date. |

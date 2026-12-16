@@ -169,6 +169,11 @@ html[data-presenting] .compare-head { font-size: 0.9375rem; }
 .compare-name small { display: block; font-weight: 400; }
 .compare-mean { font-size: 1.75rem; font-weight: 500; font-stretch: 80%; text-align: right; }
 
+/* Shown while presenting a test with too few results to be private */
+.withheld { flex: 1; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 2rem var(--gutter); text-align: center; }
+.withheld h2 { font-size: clamp(2.5rem, 5vw, 4.5rem); }
+.withheld p { max-width: 40rem; color: var(--muted); font-size: 1.5rem; line-height: 1.45; text-wrap: balance; }
+
 .dashboard .notice { padding: 0 var(--gutter) 1rem; }
 
 /* Ticker */

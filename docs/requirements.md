@@ -2,7 +2,7 @@
 
 Written by `./verify.sh`. Don't edit it by hand.
 
-136 requirements: 117 passed by automated tests, 14 checked by hand, 5 to do, 0 failing, 0 not covered.
+137 requirements: 118 passed by automated tests, 15 checked by hand, 4 to do, 0 failing, 0 not covered.
 
 ## 2.1 Importing results: `POST /import`
 
@@ -116,12 +116,12 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DOC-6 | Notes on query performance. | Checked by hand | In the README. |
 | DOC-7 | The exact line `Endorsed by the Taylor Swift Fan Club`. | Checked by hand | In the README. |
 | DOC-8 | Which side of the stack Alex is newer to. | Checked by hand | In the README. |
-| VID-1 | 120 seconds maximum. | To do | TO DO: Alex records the video. |
-| VID-2 | Alex's face and voice only, with no screencast or slides. | To do | TO DO: Alex records the video. |
-| VID-3 | Covers AI use, key assumptions, approach, and anything to highlight. | To do | TO DO: Alex records the video. |
-| VID-4 | Pitched at a technical audience. | To do | TO DO: Alex records the video. |
+| VID-1 | 120 seconds maximum. | To do | TO DO: the video is sent separately from this repository. |
+| VID-2 | Alex's face and voice only, with no screencast or slides. | To do | TO DO: the video is sent separately from this repository. |
+| VID-3 | Covers AI use, key assumptions, approach, and anything to highlight. | To do | TO DO: the video is sent separately from this repository. |
+| VID-4 | Pitched at a technical audience. | To do | TO DO: the video is sent separately from this repository. |
 | PRO-1 | Use version control. | Checked by hand | Git history in this repository. |
-| PRO-2 | Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch. | To do | TO DO: Alex to confirm the time spent. |
+| PRO-2 | Aim for about 4-5 hours. The brief allows more if part of the stack is a stretch. | Checked by hand | About 3 hours of work, spread across the day. |
 
 ## 2.11 Text we're deliberately not following
 
@@ -192,6 +192,7 @@ Written by `./verify.sh`. Don't edit it by hand.
 | DSH-6 | The feed describes groups, such as "12 new results", and never an individual student or mark. | Passed | Test: Latest lists real deliveries as groups<br>Test: Compare shows other tests, except ones small enough to identify someone |
 | DSH-7 | Anything that moves by itself can be paused, and is still with reduced motion. | Passed | Test: nothing moves when reduced motion is on<br>Test: presenter mode moves with the keyboard and can be paused |
 | DSH-8 | Screen readers get one short announcement per change, not the ticker, the feed or rolling numbers. | Passed | Test: updates itself, speaks once, and is silent before that |
+| DSH-13 | Presenter mode holds back a test's numbers until it has five results, for eyes and ears. The normal page still shows them with a warning, as the brief needs (D48). | Passed | Test: the big screen holds back the numbers until there are five results |
 | DSH-9 | A plain-English description for every statistic, using the test's real numbers, such as "Half of students scored between 40% and 60%". | Passed | Test: Explain describes each number and calls percentiles by their right name<br>Test: Explain makes sense when scores reach 0% and 100% |
 | DSH-10 | Show the average, middle half and spread on the histogram itself. | Passed | Test: the histogram is named and every bar describes itself |
 | DSH-11 | Call p25, p50 and p75 percentiles, not confidence intervals. They describe where students scored, not how certain we are. | Passed | Test: Explain describes each number and calls percentiles by their right name |

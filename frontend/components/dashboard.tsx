@@ -25,6 +25,10 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
   const [view, setView] = useState<View>("Live");
   const { presenting, playing, setPlaying, setLastTest } = usePresenter();
 
+  // The big screen never shows numbers small enough to give away one student's mark, including earlier averages.
+  const withheld = presenting && aggregate.count < SMALL_GROUP;
+  const shown = presenting ? { ...test, activity: test.activity.filter((item) => item.student_count >= SMALL_GROUP) } : test;
+
   useEffect(() => setLastTest(test.test_id), [test.test_id, setLastTest]);
 
   const step = useCallback((by: number) => {
@@ -57,7 +61,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
         <div className="dash-title">
           <h1>Test {test.test_id}</h1>
           {/* Screen readers get the gist first. The details follow under headings they can jump between. */}
-          <p className="sr-only">{spokenSummary(test)}</p>
+          {!withheld && <p className="sr-only">{spokenSummary(test)}</p>}
           <p>
             Results so far, out of {plural(test.marks_available, "mark")}
             {/* For staff, so it stays off the big screen. */}
@@ -70,7 +74,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
             {refreshedAt ? <>Last refreshed <time dateTime={refreshedAt.toISOString()}>{clock(refreshedAt)}</time></> : "Last refreshed just now"}
           </span>
         </div>
-        <div className="dash-controls">
+        {!withheld && <div className="dash-controls">
           <div className="switch" role="group" aria-label="View">
             {views.map((name) => (
               <button key={name} type="button" data-track={name.toLowerCase()} aria-pressed={view === name} onClick={() => setView(name)}>
@@ -81,13 +85,18 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* Filled only when results arrive, so a first visit is silent. */}
-      <p role="status" className="sr-only">{announcement}</p>
+      <p role="status" className="sr-only">{!withheld && announcement}</p>
 
-      <div className="dash-body">
+      {withheld ? (
+        <div className="withheld">
+          <h2>Waiting for more results</h2>
+          <p>{`${plural(aggregate.count, "result")} so far. The numbers appear here once there are ${SMALL_GROUP}, so nobody's own mark is on show.`}</p>
+        </div>
+      ) : <div className="dash-body">
         <dl className="score">
           <Stat name="mean" test={test} change={change}>
             {change && <Delta change={change} by={aggregate.mean - change.previous.aggregate.mean} />}
@@ -106,7 +115,7 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
               <Histogram test={test} change={change} rows={presenting ? 12 : 16} showAverage />
             </>
           )}
-          {view === "Latest" && <LatestView test={test} change={change} />}
+          {view === "Latest" && <LatestView test={shown} change={change} />}
           {view === "Explain" && <ExplainView test={test} change={change} cycle={playing} />}
           {view === "Compare" && <CompareView test={test} limit={presenting ? 6 : 8} />}
         </div>
@@ -117,9 +126,9 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
             <Stat key={name} name={name} test={test} change={change} />
           ))}
         </dl>
-      </div>
+      </div>}
 
-      {aggregate.count < SMALL_GROUP && (
+      {!presenting && aggregate.count < SMALL_GROUP && (
         <p className="notice">
           <strong>Small group.</strong> With only {plural(aggregate.count, "result")}, these numbers could reveal how an
           individual student did. Think before showing them publicly.
@@ -127,8 +136,8 @@ export function Dashboard({ initial }: { initial: LiveTest }) {
       )}
       <ConnectionNotice connected={connected} />
 
-      <Ticker test={test} />
-      <PresenterBar page="test" plays />
+      {!withheld && <Ticker test={shown} />}
+      <PresenterBar page="test" plays={!withheld} />
     </div>
   );
 }

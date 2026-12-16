@@ -92,7 +92,7 @@ docker compose --profile demo up
 - **Trust the summary marks, but check them.** They always set the score. If the answers don't add up to the same total, staff can see it on the Review page.
 - **One bad record rejects the whole file.** With exam results, a clear "no" is better than a quiet gap.
 - **A student is their number, not their name.** All 19 rescans in the sample have different names. If someone is scanned twice, their highest mark counts.
-- **Everyone sat the same paper.** If a folded scan shows fewer marks available, we use the highest total seen for that test.
+- **Everyone sat the same paper.** If a folded scan shows fewer marks available, we use the highest total seen for that test. The gap is that one paper misread as "out of 200" would lower everyone's percentage. Nothing flags that yet, and scanning it again won't undo it. Next, I'd use the total most papers agree on, and send the odd one to Review.
 
 ### My approach
 
@@ -104,7 +104,7 @@ docker compose --profile demo up
 
 - **The Tally Room**, which I added so the Minister can start with every test, then open one.
 - **Accessibility.** Screen readers hear a short summary first, then the detail. I checked it with VoiceOver, and [you can too](docs/accessibility.md).
-- **Privacy.** With one result, the "average" is one child's mark. Groups under five stay off the Tally Room, and a test's own page shows a warning.
+- **Privacy.** With one result, the "average" is one child's mark. Groups under five stay off the Tally Room, and presentation mode waits for five results before showing a test's numbers. At a desk, staff see them with a warning.
 
 ## Query performance
 

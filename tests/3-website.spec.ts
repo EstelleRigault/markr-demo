@@ -351,6 +351,23 @@ test.describe("test page", () => {
     await expect(page.locator("html")).not.toHaveAttribute("data-presenting");
   });
 
+  test("[DSH-13] the big screen holds back the numbers until there are five results", async ({ page }) => {
+    const id = newId();
+    await send(scores(id, [7]));
+    await open(page, id);
+    await present(page);
+    await expect(page.getByRole("heading", { name: "Waiting for more results" })).toBeVisible();
+    // Nothing on the page gives away the mark, to the eye or the ear.
+    await expect(page.locator("main")).not.toContainText("70%");
+    await send(scores(id, [7, 1, 2, 3, 4]));
+    await expect(page.getByRole("group", { name: /mean/i })).toContainText("34%");
+    await expect(page.getByRole("heading", { name: "Waiting for more results" })).toHaveCount(0);
+    // The first average was one student's mark, so Latest leaves it out too.
+    await page.getByRole("button", { name: "Latest" }).click();
+    await expect(page.getByRole("heading", { name: "Just in" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Just in" })).not.toContainText("70%");
+  });
+
   test("[OPS-1] warns about small groups, and about a lost connection", async ({ page }) => {
     const id = newId();
     await send(scores(id, [5]));
